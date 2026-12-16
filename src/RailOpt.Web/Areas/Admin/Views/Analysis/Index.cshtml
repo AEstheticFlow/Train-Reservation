@@ -1,0 +1,154 @@
+@using RailOpt.Analysis.Benchmarking
+@using RailOpt.Analysis.DatasetGeneration
+@using RailOpt.Analysis.Optimization
+@{
+    ViewData["Title"] = "Algorithm Analysis & Benchmarking";
+    var benchmarks = ViewBag.Benchmarks as List<BenchmarkResultDto> ?? new List<BenchmarkResultDto>();
+    var k = (int)(ViewBag.K ?? 1);
+    var kthCheapest = ViewBag.KthCheapest as SyntheticTripRecord;
+    var medianPrice = (decimal)(ViewBag.MedianPrice ?? 0m);
+    var kthEarliest = ViewBag.KthEarliest as SyntheticTripRecord;
+    var kthMostProfitable = ViewBag.KthMostProfitable as decimal?;
+    var knapsackRequests = ViewBag.KnapsackRequests as List<KnapsackRequest> ?? new List<KnapsackRequest>();
+    var knapsackResult = ViewBag.KnapsackResult as KnapsackResult;
+    var knapsackCap = (int)(ViewBag.KnapsackCapacity ?? 10);
+}
+
+<h2 class="mb-3">Algorithm Analysis &amp; Benchmarking Dashboard</h2>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong>1. Sorting Benchmarks (Merge Sort vs. Randomized QuickSort)</strong>
+        <form asp-action="RunFullBenchmark" method="post" class="d-flex gap-2 align-items-center">
+            <input type="hidden" name="k" value="@k" />
+            <input type="hidden" name="knapsackCapacity" value="@knapsackCap" />
+            <input type="hidden" name="include100k" value="true" />
+            <button type="submit" class="btn btn-sm btn-primary">Run Full Benchmark (incl. 100,000)</button>
+        </form>
+    </div>
+    <div class="card-body">
+        <canvas id="sortingChart" height="100"></canvas>
+        <div class="table-responsive mt-4">
+            <table class="table table-sm table-striped">
+                <thead>
+                    <tr><th>Algorithm</th><th>Size</th><th>Distribution</th><th>Avg (ms)</th><th>Min (ms)</th><th>Max (ms)</th><th>StdDev</th><th>Valid</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var b in benchmarks)
+                {
+                    <tr>
+                        <td>@b.AlgorithmName</td>
+                        <td>@b.DatasetSize.ToString("N0")</td>
+                        <td>@b.Distribution</td>
+                        <td><strong>@b.AverageMs.ToString("N3")</strong></td>
+                        <td>@b.MinMs.ToString("N3")</td>
+                        <td>@b.MaxMs.ToString("N3")</td>
+                        <td>@b.StdDevMs.ToString("N3")</td>
+                        <td><span class="badge @(b.IsValidSortedOrder ? "bg-success" : "bg-danger")">@(b.IsValidSortedOrder ? "OK" : "FAIL")</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header fw-bold">2. Randomized Quickselect (O(n) Expected)</div>
+            <div class="card-body">
+                <form method="get" class="row g-2 mb-3">
+                    <input type="hidden" name="knapsackCapacity" value="@knapsackCap" />
+                    <div class="col-auto"><label class="col-form-label">K (1-based):</label></div>
+                    <div class="col-auto"><input type="number" name="k" value="@k" min="1" max="50" class="form-control form-control-sm" /></div>
+                    <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary">Evaluate</button></div>
+                </form>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item"><strong>@k-th Cheapest Trip:</strong> @kthCheapest?.TrainNumber — @kthCheapest?.TicketPrice.ToString("N2") EGP</li>
+                    <li class="list-group-item"><strong>Median Ticket Price:</strong> @medianPrice.ToString("N2") EGP</li>
+                    <li class="list-group-item"><strong>@k-th Earliest Arrival:</strong> @kthEarliest?.TrainNumber — @kthEarliest?.ArrivalTime.ToString("HH:mm")</li>
+                    <li class="list-group-item"><strong>@k-th Most Profitable Booking:</strong> @(kthMostProfitable.HasValue ? $"{kthMostProfitable.Value:N2} EGP" : "No confirmed bookings")</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card h-100">
+            <div class="card-header fw-bold">3. 0/1 Knapsack Revenue Optimization (DP O(n × W))</div>
+            <div class="card-body">
+                <form method="get" class="row g-2 mb-3">
+                    <input type="hidden" name="k" value="@k" />
+                    <div class="col-auto"><label class="col-form-label">Segment Capacity (W):</label></div>
+                    <div class="col-auto"><input type="number" name="knapsackCapacity" value="@knapsackCap" min="1" max="30" class="form-control form-control-sm" /></div>
+                    <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary">Solve DP</button></div>
+                </form>
+                @if (knapsackResult is not null)
+                {
+                    <p class="mb-2">
+                        <strong>Max Revenue:</strong> @knapsackResult.MaxRevenue.ToString("N2") EGP |
+                        <strong>Used Capacity:</strong> @knapsackResult.UsedCapacity / @knapsackResult.TotalCapacity |
+                        <strong>Remaining:</strong> @knapsackResult.RemainingCapacity
+                    </p>
+                    <p class="small">
+                        <strong>Selected Requests:</strong>
+                        @string.Join(", ", knapsackResult.SelectedRequests.Select(r => $"{r.RequestId} ({r.SeatsRequired} seats, {r.ExpectedRevenue:N0} EGP)"))
+                    </p>
+                    @if (knapsackResult.DpTable is not null)
+                    {
+                        <div class="table-responsive" style="max-height:240px;">
+                            <table class="table table-bordered table-sm text-center small">
+                                <thead>
+                                    <tr>
+                                        <th>i \ w</th>
+                                        @for (var w = 0; w <= knapsackResult.TotalCapacity; w++) { <th>@w</th> }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                @for (var i = 0; i <= knapsackRequests.Count; i++)
+                                {
+                                    <tr>
+                                        <th>@i</th>
+                                        @for (var w = 0; w <= knapsackResult.TotalCapacity; w++)
+                                        {
+                                            <td>@knapsackResult.DpTable[i, w].ToString("N0")</td>
+                                        }
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        (function () {
+            const raw = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                benchmarks.Where(b => b.Distribution == DataDistribution.Random)
+                    .Select(b => new { b.AlgorithmName, b.DatasetSize, b.AverageMs })));
+
+            const sizes = [...new Set(raw.map(x => x.DatasetSize))].sort((a, b) => a - b);
+            const mergeData = sizes.map(s => (raw.find(x => x.AlgorithmName === 'Merge Sort' && x.DatasetSize === s)?.AverageMs ?? 0));
+            const quickData = sizes.map(s => (raw.find(x => x.AlgorithmName === 'Randomized QuickSort' && x.DatasetSize === s)?.AverageMs ?? 0));
+
+            new Chart(document.getElementById('sortingChart'), {
+                type: 'bar',
+                data: {
+                    labels: sizes.map(s => s.toLocaleString() + ' items (Random)'),
+                    datasets: [
+                        { label: 'Merge Sort (ms)', data: mergeData, backgroundColor: 'rgba(13,110,253,0.7)' },
+                        { label: 'Randomized QuickSort (ms)', data: quickData, backgroundColor: 'rgba(25,135,84,0.7)' }
+                    ]
+                },
+                options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: 'Avg Time (ms)' } } } }
+            });
+        })();
+    </script>
+}

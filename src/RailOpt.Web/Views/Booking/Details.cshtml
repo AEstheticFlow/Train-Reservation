@@ -1,0 +1,52 @@
+@model RailOpt.Domain.Entities.Booking
+@using RailOpt.Domain.Enums
+@{
+    ViewData["Title"] = $"Booking {Model.BookingReference}";
+    var srcSchedule = Model.TrainTrip.Schedules.FirstOrDefault(s => s.StationId == Model.SourceStationId);
+    var dstSchedule = Model.TrainTrip.Schedules.FirstOrDefault(s => s.StationId == Model.DestinationStationId);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Booking @Model.BookingReference</h2>
+    <div class="d-flex gap-2">
+        @if (Model.Status == BookingStatus.Confirmed)
+        {
+            <a asp-action="Modify" asp-route-id="@Model.Id" class="btn btn-outline-primary">Modify Seats</a>
+            <a asp-action="Cancel" asp-route-id="@Model.Id" class="btn btn-outline-danger">Cancel Booking</a>
+        }
+        <a asp-action="Dashboard" class="btn btn-secondary">My Bookings</a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body row">
+        <div class="col-md-6">
+            <p class="mb-1"><strong>Train:</strong> @Model.TrainTrip.Train.TrainNumber - @Model.TrainTrip.Train.Name</p>
+            <p class="mb-1"><strong>Route:</strong> @Model.SourceStation.Name → @Model.DestinationStation.Name</p>
+            <p class="mb-0"><strong>Departure:</strong> @srcSchedule?.DepartureDateTime?.ToString("yyyy-MM-dd HH:mm") | <strong>Arrival:</strong> @dstSchedule?.ArrivalDateTime.ToString("yyyy-MM-dd HH:mm")</p>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <p class="mb-1"><strong>Status:</strong> <span class="badge @(Model.Status == BookingStatus.Confirmed ? "bg-success" : "bg-secondary")">@Model.Status</span></p>
+            <p class="mb-1"><strong>Active Seats:</strong> @Model.NumberOfSeats</p>
+            <p class="mb-0 fs-5 fw-bold">Total: @Model.TotalPrice.ToString("N2") EGP</p>
+        </div>
+    </div>
+</div>
+
+<h4>Individual Tickets (@Model.Tickets.Count)</h4>
+<table class="table table-bordered">
+    <thead><tr><th>Ticket Number</th><th>Carriage</th><th>Seat</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+    @foreach (var t in Model.Tickets.OrderBy(x => x.Seat.SeatNumber))
+    {
+        <tr>
+            <td><strong>@t.TicketNumber</strong></td>
+            <td>Carriage @t.Seat.Carriage.CarriageNumber</td>
+            <td>Seat #@t.Seat.SeatNumber (Row @t.Seat.RowNumber, Col @t.Seat.ColumnNumber)</td>
+            <td>@t.Price.ToString("N2") EGP</td>
+            <td><span class="badge @(t.Status == TicketStatus.Active ? "bg-success" : "bg-secondary")">@t.Status</span></td>
+            <td><a asp-action="Ticket" asp-route-id="@t.Id" class="btn btn-sm btn-outline-primary">View / Print Ticket</a></td>
+        </tr>
+    }
+    </tbody>
+</table>

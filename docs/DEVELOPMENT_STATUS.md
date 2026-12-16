@@ -1,38 +1,23 @@
 # Development Status
 
 ## Completed
-- **Phase 0 — Project Foundation**
-  - Created `RailOpt.slnx` solution and layered projects (`RailOpt.Domain`, `RailOpt.Application`, `RailOpt.Infrastructure`, `RailOpt.Analysis`, `RailOpt.Visualization`, `RailOpt.Web`).
-  - Created xUnit test projects (`RailOpt.Domain.Tests`, `RailOpt.Application.Tests`, `RailOpt.Analysis.Tests`).
-  - Configured project dependencies according to the clean layered dependency graph.
-  - Added EF Core SQL Server, EF Core Tools/Design, and ASP.NET Core Identity packages (`10.0.0`).
-  - Created `.gitignore` and initial documentation (`README.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_ROADMAP.md`, `docs/DEVELOPMENT_STATUS.md`).
+- **Phase 0 — Project Foundation**: Solution, layered projects, NuGet packages, `.gitignore`, baseline docs.
+- **Phase 1 & 2 — Domain and Database**: All 11 domain entities, enums, domain rules (`RouteRules`, `SeatNumberingRules`, `SegmentOverlapRules`, `ScheduleCalculator`, `PricingRules`), `ApplicationUser`, `RailOptDbContext`, EF Core configurations, `InitialCreate` migration applied to `.\SQLEXPRESS`, idempotent `DbSeeder`, and 12 Domain unit tests.
+- **Phase 3 — Authentication & Customer Profiles**: Registration (with phone normalization), Customer & Admin login, Logout, Profile management, Password change, Password recovery, role-based authorization (`Admin`, `Customer`).
+- **Phase 4 — Admin Railway Management**: Stations, Routes & ordered RouteStations, Trains/Carriages/Global Seats, Trips & Schedules, Customer & Booking oversight.
+- **Phase 5 & 6 — Search & Academic Algorithms**: `TripSearchService`, `MergeSortAlgorithm`, `RandomizedQuickSortAlgorithm`, `QuickSelectAlgorithm`, `KnapsackSolver`, `SyntheticDatasetGenerator`, `SortingBenchmarkService`, and 6 Analysis unit tests.
+- **Phase 7 & 8 — Booking, Tickets, Modification & Cancellation**: `BookingService` with SQL Server `sp_getapplock` concurrency protection, first-K allocation & physical seat layout, one ticket per seat, printable ticket view, seat count increase/decrease, atomic cancellation, and 3 SQL Server integration/concurrency tests.
+- **Phase 9 & 10 — Analysis Dashboard & Visualization**: Admin Analysis Dashboard (Chart.js benchmarks, Quickselect, Knapsack DP table) and Visualization & Simulation (Cytoscape.js network graph, schedule, in-memory train movement simulator, segment seat occupancy).
+- **Phase 11 & 12 — Integration & Documentation**: Full solution build (0 errors), 21/21 xUnit tests passing, complete `docs/` suite and `TEAM_HANDOFF.md`.
 
 ## In Progress
-- None (Phase 0 complete, awaiting approval for Phase 1).
-
-## Pending
-- **Phase 1 — Domain and Database**
-- **Phase 2 — Authentication and Customer Profiles**
-- **Phase 3 — Railway Management**
-- **Phase 4 — Schedule and Search**
-- **Phase 5 — Sorting Integration**
-- **Phase 6 — Seat Availability and Booking**
-- **Phase 7 — Booking Management**
-- **Phase 8 — Academic Analysis**
-- **Phase 9 — Analysis Dashboard**
-- **Phase 10 — Visualization and Simulation**
-- **Phase 11 — Final Integration and Delivery**
-
-## Known Issues
 - None.
 
-## Next Tasks
-- Begin **Phase 1 — Domain and Database** upon approval:
-  - Implement core domain entities (`Station`, `Route`, `RouteStation`, `Train`, `TrainCarriage`, `Seat`, `TrainTrip`, `TripSchedule`, `Booking`, `SeatReservation`, `Ticket`).
-  - Configure `ApplicationUser` with ASP.NET Core Identity.
-  - Configure EF Core `DbContext`, entity configurations, migrations, and development seed data.
-  - Add domain unit tests.
+## Pending
+- Optional future enhancements tracked in `docs/FUTURE_ENHANCEMENTS.md`.
+
+## Known Issues
+- See `docs/KNOWN_ISSUES.md` (NU1902/NU1903 NuGet advisory warnings on `.NET 10.0.0` packages; LocalDB logon trigger `17892` on this host resolved by using `.\SQLEXPRESS`).
 
 ## Last Updated
 - 2026-12-16

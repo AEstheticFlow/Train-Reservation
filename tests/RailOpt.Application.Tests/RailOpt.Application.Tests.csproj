@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\RailOpt.Application\RailOpt.Application.csproj" />
     <ProjectReference Include="..\..\src\RailOpt.Domain\RailOpt.Domain.csproj" />
+    <ProjectReference Include="..\..\src\RailOpt.Infrastructure\RailOpt.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

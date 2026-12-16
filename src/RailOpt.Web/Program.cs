@@ -17,6 +17,13 @@ builder.Services.AddDbContext<RailOptDbContext>(options =>
     options.UseSqlServer(connectionString));
 
 builder.Services.AddScoped<IRailOptDbContext>(sp => sp.GetRequiredService<RailOptDbContext>());
+builder.Services.AddScoped<RailOpt.Application.Services.RailwayAdminService>();
+builder.Services.AddScoped<RailOpt.Application.Services.TripSearchService>();
+builder.Services.AddScoped<RailOpt.Application.Services.BookingService>();
+builder.Services.AddScoped<RailOpt.Analysis.Benchmarking.SortingBenchmarkService>();
+builder.Services.AddScoped<RailOpt.Analysis.Selection.QuickSelectAlgorithm>();
+builder.Services.AddScoped<RailOpt.Analysis.Optimization.KnapsackSolver>();
+builder.Services.AddScoped<RailOpt.Visualization.Services.RailwayVisualizationService>();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

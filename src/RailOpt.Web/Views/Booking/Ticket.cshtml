@@ -1,0 +1,40 @@
+@model RailOpt.Domain.Entities.Ticket
+@using RailOpt.Domain.Enums
+@{
+    ViewData["Title"] = $"Ticket {Model.TicketNumber}";
+    var srcSchedule = Model.TrainTrip.Schedules.FirstOrDefault(s => s.StationId == Model.SourceStationId);
+    var dstSchedule = Model.TrainTrip.Schedules.FirstOrDefault(s => s.StationId == Model.DestinationStationId);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h2>Passenger Ticket</h2>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-primary">Print / Save PDF</button>
+        <a asp-action="Details" asp-route-id="@Model.BookingId" class="btn btn-secondary">Back to Booking</a>
+    </div>
+</div>
+
+<div class="card border-dark shadow-sm">
+    <div class="card-header bg-dark text-white d-flex justify-content-between">
+        <span class="fw-bold">RailOpt — Official Train Ticket</span>
+        <span>@Model.TicketNumber</span>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <p class="mb-1"><strong>Passenger:</strong> @Model.Booking.CustomerNameSnapshot</p>
+                <p class="mb-1"><strong>Booking Reference:</strong> @Model.Booking.BookingReference</p>
+                <p class="mb-1"><strong>Train:</strong> @Model.TrainTrip.Train.TrainNumber — @Model.TrainTrip.Train.Name</p>
+                <p class="mb-1"><strong>From:</strong> @Model.SourceStation.Name (@Model.SourceStation.Code)</p>
+                <p class="mb-0"><strong>To:</strong> @Model.DestinationStation.Name (@Model.DestinationStation.Code)</p>
+            </div>
+            <div class="col-md-6">
+                <p class="mb-1"><strong>Travel Date:</strong> @srcSchedule?.DepartureDateTime?.ToString("yyyy-MM-dd")</p>
+                <p class="mb-1"><strong>Departure:</strong> @srcSchedule?.DepartureDateTime?.ToString("HH:mm") | <strong>Arrival:</strong> @dstSchedule?.ArrivalDateTime.ToString("HH:mm")</p>
+                <p class="mb-1"><strong>Carriage:</strong> @Model.Seat.Carriage.CarriageNumber | <strong>Seat:</strong> #@Model.Seat.SeatNumber (Row @Model.Seat.RowNumber, Col @Model.Seat.ColumnNumber)</p>
+                <p class="mb-1"><strong>Price:</strong> @Model.Price.ToString("N2") EGP</p>
+                <p class="mb-0"><strong>Status:</strong> <span class="badge @(Model.Status == TicketStatus.Active ? "bg-success" : "bg-secondary")">@Model.Status</span></p>
+            </div>
+        </div>
+    </div>
+</div>

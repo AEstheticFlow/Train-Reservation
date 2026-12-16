@@ -1,8 +1,118 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model SearchTripsViewModel
+@using RailOpt.Analysis.Sorting
+@using RailOpt.Application.DTOs
+@{
+    ViewData["Title"] = "Search Trains";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="p-4 bg-light rounded-3 border mb-4">
+    <h1 class="display-6 fw-bold mb-1">Find &amp; Book Your Train</h1>
+    <p class="text-muted mb-3">Search segment-based availability and compare academic sorting algorithms in real time.</p>
+
+    <form asp-action="Search" method="get" class="row g-3">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="col-md-3">
+            <label asp-for="SourceStationId" class="form-label"></label>
+            <select asp-for="SourceStationId" class="form-select">
+                @foreach (var s in Model.Stations)
+                {
+                    <option value="@s.Id">@s.Name (@s.Code)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="DestinationStationId" class="form-label"></label>
+            <select asp-for="DestinationStationId" class="form-select">
+                @foreach (var s in Model.Stations)
+                {
+                    <option value="@s.Id">@s.Name (@s.Code)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label asp-for="TravelDate" class="form-label"></label>
+            <input asp-for="TravelDate" type="date" class="form-control" value="@Model.TravelDate.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-1">
+            <label asp-for="SeatCount" class="form-label"></label>
+            <input asp-for="SeatCount" type="number" min="1" max="20" class="form-control" />
+        </div>
+        <div class="col-md-3">
+            <label asp-for="SortAlgorithm" class="form-label"></label>
+            <select asp-for="SortAlgorithm" asp-items="Html.GetEnumSelectList<SortingAlgorithmType>()" class="form-select"></select>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="SortCriterion" class="form-label"></label>
+            <select asp-for="SortCriterion" asp-items="Html.GetEnumSelectList<SortCriterion>()" class="form-select"></select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">Search Trips</button>
+        </div>
+    </form>
 </div>
+
+@if (Model.Results is not null)
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Available Trips (@Model.Results.Count)</h4>
+        @if (Model.AppliedAlgorithmName is not null)
+        {
+            <span class="badge bg-info text-dark">
+                Sorted by @Model.AppliedAlgorithmName in @Model.SortElapsedMs ms
+            </span>
+        }
+    </div>
+
+    @if (!Model.Results.Any())
+    {
+        <div class="alert alert-warning">
+            No trips matched your selected route direction, date, and seat count. Try another date or station pair.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Train</th>
+                        <th>Route</th>
+                        <th>Departure</th>
+                        <th>Arrival</th>
+                        <th>Duration</th>
+                        <th>Distance</th>
+                        <th>Price / Seat</th>
+                        <th>Available</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var trip in Model.Results)
+                {
+                    var dur = TimeSpan.FromMinutes(trip.DurationMinutes);
+                    <tr>
+                        <td><strong>@trip.TrainNumber</strong><br /><small class="text-muted">@trip.TrainName</small></td>
+                        <td>@trip.SourceStationName → @trip.DestinationStationName</td>
+                        <td>@trip.DepartureTime.ToString("HH:mm")<br /><small class="text-muted">@trip.DepartureTime.ToString("MMM dd")</small></td>
+                        <td>@trip.ArrivalTime.ToString("HH:mm")<br /><small class="text-muted">@trip.ArrivalTime.ToString("MMM dd")</small></td>
+                        <td>@($"{(int)dur.TotalHours}h {dur.Minutes}m")</td>
+                        <td>@trip.JourneyDistanceKm.ToString("N1") km</td>
+                        <td class="fw-bold">@trip.TicketPrice.ToString("N2") EGP</td>
+                        <td><span class="badge bg-success">@trip.AvailableSeats</span></td>
+                        <td><span class="badge bg-secondary">@trip.Status</span></td>
+                        <td>
+                            <a asp-controller="Booking" asp-action="SelectSeats"
+                               asp-route-tripId="@trip.TrainTripId"
+                               asp-route-sourceStationId="@trip.SourceStationId"
+                               asp-route-destinationStationId="@trip.DestinationStationId"
+                               asp-route-seatCount="@Model.SeatCount"
+                               class="btn btn-sm btn-primary">Select &amp; Book</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+}

@@ -1,0 +1,17 @@
+@model RailOpt.Domain.Entities.Booking
+@{
+    ViewData["Title"] = "Cancel Booking";
+}
+
+<div class="alert alert-danger mt-4">
+    <h4>Confirm Cancellation — @Model.BookingReference</h4>
+    <p>
+        Are you sure you want to cancel your booking on <strong>@Model.TrainTrip.Train.TrainNumber</strong>
+        (@Model.SourceStation.Name → @Model.DestinationStation.Name) for <strong>@Model.NumberOfSeats seat(s)</strong>?
+    </p>
+    <p class="small">All associated tickets will be cancelled and seats will be released for other passengers.</p>
+    <form asp-action="CancelConfirmed" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger">Yes, Cancel Booking</button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Keep Booking</a>
+    </form>
+</div>

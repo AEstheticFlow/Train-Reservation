@@ -313,8 +313,8 @@ public class BookingService
                     IssuedAt = now
                 };
                 _db.Tickets.Add(ticket);
-                booking.Tickets.Add(ticket);
             }
+            await _db.SaveChangesAsync(ct);
         }
         else
         {

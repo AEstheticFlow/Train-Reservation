@@ -7,7 +7,7 @@ using RailOpt.Application.Services;
 using RailOpt.Domain.Rules;
 using RailOpt.Infrastructure.Seeders;
 
-namespace RailOpt.Web.Areas\Admin\Controllers;
+namespace RailOpt.Web.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = DbSeeder.AdminRole)]

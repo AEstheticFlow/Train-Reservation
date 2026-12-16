@@ -1,0 +1,85 @@
+@model CustomerDashboardViewModel
+@using RailOpt.Domain.Enums
+@{
+    ViewData["Title"] = "My Bookings";
+}
+
+<h2 class="mb-4">My Bookings &amp; Trips</h2>
+
+<h4>Upcoming Trips (@Model.UpcomingBookings.Count)</h4>
+@if (!Model.UpcomingBookings.Any())
+{
+    <p class="text-muted">No upcoming trips. <a asp-controller="Home" asp-action="Index">Search for a train</a>.</p>
+}
+else
+{
+    <table class="table table-striped mb-4">
+        <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Seats</th><th>Total</th><th>Actions</th></tr></thead>
+        <tbody>
+        @foreach (var b in Model.UpcomingBookings)
+        {
+            <tr>
+                <td><strong>@b.BookingReference</strong></td>
+                <td>@b.TrainTrip.Train.TrainNumber (@b.TrainTrip.Train.Name)</td>
+                <td>@b.SourceStation.Name → @b.DestinationStation.Name</td>
+                <td>@b.NumberOfSeats</td>
+                <td>@b.TotalPrice.ToString("N2") EGP</td>
+                <td class="d-flex gap-1">
+                    <a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-primary">Tickets &amp; Details</a>
+                    <a asp-action="Modify" asp-route-id="@b.Id" class="btn btn-sm btn-outline-secondary">Modify Seats</a>
+                    <a asp-action="Cancel" asp-route-id="@b.Id" class="btn btn-sm btn-outline-danger">Cancel</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+<h4>Previous Trips (@Model.PreviousBookings.Count)</h4>
+@if (!Model.PreviousBookings.Any())
+{
+    <p class="text-muted">No previous trips.</p>
+}
+else
+{
+    <table class="table table-sm mb-4">
+        <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Seats</th><th>Total</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var b in Model.PreviousBookings)
+        {
+            <tr>
+                <td>@b.BookingReference</td>
+                <td>@b.TrainTrip.Train.TrainNumber</td>
+                <td>@b.SourceStation.Name → @b.DestinationStation.Name</td>
+                <td>@b.NumberOfSeats</td>
+                <td>@b.TotalPrice.ToString("N2") EGP</td>
+                <td><a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-info">View</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+<h4>Cancelled Bookings (@Model.CancelledBookings.Count)</h4>
+@if (!Model.CancelledBookings.Any())
+{
+    <p class="text-muted">No cancelled bookings.</p>
+}
+else
+{
+    <table class="table table-sm text-muted">
+        <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Cancelled At</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var b in Model.CancelledBookings)
+        {
+            <tr>
+                <td>@b.BookingReference</td>
+                <td>@b.TrainTrip.Train.TrainNumber</td>
+                <td>@b.SourceStation.Name → @b.DestinationStation.Name</td>
+                <td>@b.CancelledAt?.ToString("yyyy-MM-dd HH:mm")</td>
+                <td><a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-secondary">History</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

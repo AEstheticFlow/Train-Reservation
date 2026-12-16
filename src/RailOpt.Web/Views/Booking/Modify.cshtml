@@ -1,0 +1,26 @@
+@model ModifyBookingViewModel
+@{
+    ViewData["Title"] = "Modify Booking";
+}
+
+<h2>Modify Booking @Model.BookingReference</h2>
+<p class="text-muted">@Model.TrainLabel | @Model.RouteLabel</p>
+
+<form asp-action="Modify" method="post" class="col-md-5 mt-3">
+    <input type="hidden" asp-for="BookingId" />
+    <input type="hidden" asp-for="BookingReference" />
+    <input type="hidden" asp-for="TrainLabel" />
+    <input type="hidden" asp-for="RouteLabel" />
+    <input type="hidden" asp-for="CurrentSeats" />
+    <input type="hidden" asp-for="CurrentTotalPrice" />
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <p><strong>Current Seats:</strong> @Model.CurrentSeats | <strong>Current Total:</strong> @Model.CurrentTotalPrice.ToString("N2") EGP</p>
+    <div class="mb-3">
+        <label asp-for="NewSeatCount" class="form-label"></label>
+        <input asp-for="NewSeatCount" type="number" min="1" max="20" class="form-control" />
+        <span asp-validation-for="NewSeatCount" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Update Seat Count</button>
+    <a asp-action="Details" asp-route-id="@Model.BookingId" class="btn btn-secondary">Back</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
