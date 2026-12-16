@@ -1,0 +1,30 @@
+@model TrainTrip
+@{
+    ViewData["Title"] = $"Trip #{Model.Id} Schedule";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@Model.Train.TrainNumber — @Model.Route.Name</h2>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit Trip</a>
+        <a asp-action="Index" class="btn btn-secondary">Back</a>
+    </div>
+</div>
+<p><strong>Departure:</strong> @Model.DepartureDateTime.ToString("yyyy-MM-dd HH:mm") | <strong>Speed:</strong> @Model.BaseSpeedKmh km/h | <strong>Status:</strong> @Model.Status</p>
+
+<table class="table table-bordered">
+    <thead><tr><th>Seq</th><th>Station</th><th>Arrival</th><th>Stop (min)</th><th>Departure</th><th>Cumulative Distance</th></tr></thead>
+    <tbody>
+    @foreach (var s in Model.Schedules.OrderBy(x => x.Sequence))
+    {
+        <tr>
+            <td>@s.Sequence</td>
+            <td>@s.Station.Name (@s.Station.Code)</td>
+            <td>@s.ArrivalDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+            <td>@s.StopDurationMinutes</td>
+            <td>@(s.DepartureDateTime?.ToString("yyyy-MM-dd HH:mm") ?? "— (Final)")</td>
+            <td>@s.CumulativeDistanceKm.ToString("N1") km</td>
+        </tr>
+    }
+    </tbody>
+</table>

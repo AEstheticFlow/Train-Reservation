@@ -1,0 +1,30 @@
+@model Route
+@{
+    ViewData["Title"] = $"Route {Model.Code}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@Model.Name (@Model.Code)</h2>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit Route</a>
+        <a asp-action="Index" class="btn btn-secondary">Back</a>
+    </div>
+</div>
+
+<p class="text-muted">@Model.Description</p>
+<p><strong>Total Distance:</strong> @Model.GetTotalDistanceKm().ToString("N1") km</p>
+
+<table class="table table-bordered">
+    <thead><tr><th>Seq</th><th>Station</th><th>Distance From Previous (km)</th><th>Stop Duration (min)</th></tr></thead>
+    <tbody>
+    @foreach (var rs in Model.RouteStations.OrderBy(x => x.Sequence))
+    {
+        <tr>
+            <td>@rs.Sequence</td>
+            <td>@rs.Station.Name (@rs.Station.Code)</td>
+            <td>@rs.DistanceFromPreviousKm.ToString("N1")</td>
+            <td>@rs.StopDurationMinutes</td>
+        </tr>
+    }
+    </tbody>
+</table>

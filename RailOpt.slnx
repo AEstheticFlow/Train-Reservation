@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RailOpt.Analysis/RailOpt.Analysis.csproj" />
+    <Project Path="src/RailOpt.Application/RailOpt.Application.csproj" />
+    <Project Path="src/RailOpt.Domain/RailOpt.Domain.csproj" />
+    <Project Path="src/RailOpt.Infrastructure/RailOpt.Infrastructure.csproj" />
+    <Project Path="src/RailOpt.Visualization/RailOpt.Visualization.csproj" />
+    <Project Path="src/RailOpt.Web/RailOpt.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RailOpt.Analysis.Tests/RailOpt.Analysis.Tests.csproj" />
+    <Project Path="tests/RailOpt.Application.Tests/RailOpt.Application.Tests.csproj" />
+    <Project Path="tests/RailOpt.Domain.Tests/RailOpt.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

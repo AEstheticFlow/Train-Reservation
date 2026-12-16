@@ -1,0 +1,30 @@
+@model List<TripSummaryDto>
+@{
+    ViewData["Title"] = "Train Trips";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Train Trips</h2>
+    <a asp-action="Create" class="btn btn-primary">Schedule New Trip</a>
+</div>
+
+<table class="table table-striped">
+    <thead><tr><th>Train</th><th>Route</th><th>Departure</th><th>Speed</th><th>Status</th><th>Confirmed Bookings</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var t in Model)
+    {
+        <tr>
+            <td><strong>@t.TrainNumber</strong> (@t.TrainName)</td>
+            <td>@t.RouteCode - @t.RouteName</td>
+            <td>@t.DepartureDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+            <td>@t.BaseSpeedKmh km/h</td>
+            <td><span class="badge bg-info text-dark">@t.Status</span></td>
+            <td>@t.ConfirmedBookingCount</td>
+            <td>
+                <a asp-action="Details" asp-route-id="@t.Id" class="btn btn-sm btn-outline-info">Schedule</a>
+                <a asp-action="Edit" asp-route-id="@t.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

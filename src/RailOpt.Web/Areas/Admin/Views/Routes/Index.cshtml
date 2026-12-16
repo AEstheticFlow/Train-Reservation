@@ -1,0 +1,29 @@
+@model List<RouteSummaryDto>
+@{
+    ViewData["Title"] = "Routes";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Routes</h2>
+    <a asp-action="Create" class="btn btn-primary">Create Route</a>
+</div>
+
+<table class="table table-striped">
+    <thead><tr><th>Code</th><th>Name</th><th>Stations</th><th>Total Distance</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model)
+    {
+        <tr>
+            <td><span class="badge bg-dark">@r.Code</span></td>
+            <td>@r.Name</td>
+            <td>@r.StationCount</td>
+            <td>@r.TotalDistanceKm.ToString("N1") km</td>
+            <td><span class="badge @(r.IsActive ? "bg-success" : "bg-secondary")">@(r.IsActive ? "Active" : "Inactive")</span></td>
+            <td>
+                <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-info">Details</a>
+                <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

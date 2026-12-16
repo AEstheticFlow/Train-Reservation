@@ -1,0 +1,6 @@
+@model RouteInputModel
+@{
+    ViewData["Title"] = "Edit Route";
+    var stations = ViewBag.Stations as List<Station> ?? new List<Station>();
+}
+@await Html.PartialAsync("Create", Model)

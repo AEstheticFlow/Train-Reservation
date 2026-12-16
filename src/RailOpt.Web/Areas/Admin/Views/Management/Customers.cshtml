@@ -1,0 +1,26 @@
+@model List<RailOpt.Infrastructure.Identity.ApplicationUser>
+@{
+    ViewData["Title"] = "Customers";
+}
+
+<h2>Customers</h2>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search name, email, or phone..." /></div>
+    <div class="col-auto"><button type="submit" class="btn btn-primary">Search</button></div>
+</form>
+
+<table class="table table-striped">
+    <thead><tr><th>Full Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        <tr>
+            <td>@u.FullName</td>
+            <td>@u.Email</td>
+            <td>@u.PhoneNumber</td>
+            <td>@u.CreatedAt.ToString("yyyy-MM-dd")</td>
+            <td><a asp-action="CustomerDetails" asp-route-id="@u.Id" class="btn btn-sm btn-outline-info">Booking History</a></td>
+        </tr>
+    }
+    </tbody>
+</table>

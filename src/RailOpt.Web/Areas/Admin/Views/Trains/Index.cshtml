@@ -1,0 +1,26 @@
+@model List<TrainSummaryDto>
+@{
+    ViewData["Title"] = "Trains";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Trains</h2>
+    <a asp-action="Create" class="btn btn-primary">Add Train</a>
+</div>
+
+<table class="table table-striped">
+    <thead><tr><th>Train #</th><th>Name</th><th>Carriages</th><th>Total Seats</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var t in Model)
+    {
+        <tr>
+            <td><span class="badge bg-dark">@t.TrainNumber</span></td>
+            <td>@t.Name</td>
+            <td>@t.CarriageCount</td>
+            <td>@t.TotalSeats</td>
+            <td><span class="badge @(t.IsActive ? "bg-success" : "bg-secondary")">@(t.IsActive ? "Active" : "Inactive")</span></td>
+            <td><a asp-action="Details" asp-route-id="@t.Id" class="btn btn-sm btn-outline-info">Carriages & Seats</a></td>
+        </tr>
+    }
+    </tbody>
+</table>

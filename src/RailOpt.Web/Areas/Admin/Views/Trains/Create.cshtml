@@ -1,0 +1,20 @@
+@model TrainInputModel
+@{
+    ViewData["Title"] = "Add Train";
+}
+
+<h2>Add Train</h2>
+<form method="post" class="col-md-6 mt-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="mb-3"><label asp-for="TrainNumber" class="form-label"></label><input asp-for="TrainNumber" class="form-control" /><span asp-validation-for="TrainNumber" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Description" class="form-label"></label><input asp-for="Description" class="form-control" /></div>
+    <div class="row mb-3">
+        <div class="col"><label asp-for="InitialCarriages" class="form-label">Initial Carriages</label><input asp-for="InitialCarriages" class="form-control" /></div>
+        <div class="col"><label asp-for="CarriageCapacity" class="form-label">Seats Per Carriage</label><input asp-for="CarriageCapacity" class="form-control" /></div>
+    </div>
+    <div class="form-check mb-3"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Active</label></div>
+    <button type="submit" class="btn btn-primary">Create Train</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,39 @@
+@model Train
+@{
+    ViewData["Title"] = $"Train {Model.TrainNumber}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@Model.TrainNumber - @Model.Name</h2>
+    <a asp-action="Index" class="btn btn-secondary">Back to Trains</a>
+</div>
+<p class="text-muted">@Model.Description</p>
+
+<form asp-action="AddCarriage" method="post" class="row g-2 align-items-end mb-4">
+    <input type="hidden" name="trainId" value="@Model.Id" />
+    <div class="col-auto">
+        <label class="form-label">New Carriage Capacity (default 60)</label>
+        <input type="number" name="capacity" class="form-control" placeholder="60" min="4" max="120" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Add Carriage</button>
+    </div>
+</form>
+
+@foreach (var carriage in Model.Carriages.OrderBy(c => c.CarriageNumber))
+{
+    var orderedSeats = carriage.Seats.OrderBy(s => s.SeatNumber).ToList();
+    <div class="card mb-3">
+        <div class="card-header fw-bold">
+            Carriage @carriage.CarriageNumber (Capacity: @carriage.Capacity | Seats @(orderedSeats.FirstOrDefault()?.SeatNumber)–@(orderedSeats.LastOrDefault()?.SeatNumber))
+        </div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-1">
+                @foreach (var seat in orderedSeats)
+                {
+                    <span class="badge bg-light text-dark border" title="Row @seat.RowNumber, Col @seat.ColumnNumber (@seat.SeatType)">#@seat.SeatNumber</span>
+                }
+            </div>
+        </div>
+    </div>
+}

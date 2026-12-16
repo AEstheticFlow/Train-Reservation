@@ -1,0 +1,40 @@
+@model TripCreateModel
+@{
+    ViewData["Title"] = "Schedule Trip";
+    var trains = ViewBag.Trains as List<TrainSummaryDto> ?? new List<TrainSummaryDto>();
+    var routes = ViewBag.Routes as List<RouteSummaryDto> ?? new List<RouteSummaryDto>();
+}
+
+<h2>Schedule New Trip</h2>
+<form method="post" class="col-md-6 mt-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="mb-3">
+        <label asp-for="TrainId" class="form-label">Train</label>
+        <select asp-for="TrainId" class="form-select">
+            @foreach (var t in trains.Where(x => x.IsActive))
+            {
+                <option value="@t.Id">@t.TrainNumber - @t.Name (@t.TotalSeats seats)</option>
+            }
+        </select>
+    </div>
+    <div class="mb-3">
+        <label asp-for="RouteId" class="form-label">Route</label>
+        <select asp-for="RouteId" class="form-select">
+            @foreach (var r in routes.Where(x => x.IsActive))
+            {
+                <option value="@r.Id">@r.Code - @r.Name (@r.TotalDistanceKm km)</option>
+            }
+        </select>
+    </div>
+    <div class="mb-3">
+        <label asp-for="DepartureDateTime" class="form-label">Departure Date & Time</label>
+        <input asp-for="DepartureDateTime" type="datetime-local" class="form-control" value="@Model.DepartureDateTime.ToString("yyyy-MM-ddTHH:mm")" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="BaseSpeedKmh" class="form-label">Base Speed (km/h)</label>
+        <input asp-for="BaseSpeedKmh" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-primary">Create Trip & Calculate Schedule</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,29 @@
+@model List<Booking>
+@{
+    ViewData["Title"] = "Bookings Oversight";
+}
+
+<h2>All Bookings</h2>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search booking reference, name, email..." /></div>
+    <div class="col-auto"><button type="submit" class="btn btn-primary">Search</button></div>
+</form>
+
+<table class="table table-striped">
+    <thead><tr><th>Reference</th><th>Customer</th><th>Train</th><th>Segment</th><th>Seats</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var b in Model)
+    {
+        <tr>
+            <td><strong>@b.BookingReference</strong></td>
+            <td>@b.CustomerNameSnapshot</td>
+            <td>@b.TrainTrip.Train.TrainNumber</td>
+            <td>@b.SourceStation.Code → @b.DestinationStation.Code</td>
+            <td>@b.NumberOfSeats</td>
+            <td>@b.TotalPrice.ToString("N2") EGP</td>
+            <td><span class="badge @(b.Status == BookingStatus.Confirmed ? "bg-success" : "bg-secondary")">@b.Status</span></td>
+            <td><a asp-action="BookingDetails" asp-route-id="@b.Id" class="btn btn-sm btn-outline-info">Details</a></td>
+        </tr>
+    }
+    </tbody>
+</table>

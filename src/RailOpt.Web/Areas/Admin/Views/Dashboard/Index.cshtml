@@ -1,0 +1,54 @@
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<h2 class="mb-4">Admin Dashboard</h2>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-bg-primary h-100"><div class="card-body"><h6>Stations</h6><h3>@ViewBag.StationCount</h3></div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-info h-100"><div class="card-body"><h6>Routes</h6><h3>@ViewBag.RouteCount</h3></div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-dark h-100"><div class="card-body"><h6>Trains</h6><h3>@ViewBag.TrainCount</h3></div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-secondary h-100"><div class="card-body"><h6>Trips</h6><h3>@ViewBag.TripCount</h3></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-success h-100"><div class="card-body"><h6>Confirmed Bookings</h6><h3>@ViewBag.ConfirmedBookingCount</h3></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-warning h-100"><div class="card-body"><h6>Active Tickets</h6><h3>@ViewBag.ActiveTicketCount</h3></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-success h-100"><div class="card-body"><h6>Confirmed Revenue</h6><h3>@(((decimal)ViewBag.TotalRevenue).ToString("N2")) EGP</h3></div></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-bold">Railway Infrastructure</div>
+            <div class="list-group list-group-flush">
+                <a asp-area="Admin" asp-controller="Stations" asp-action="Index" class="list-group-item list-group-item-action">Manage Stations</a>
+                <a asp-area="Admin" asp-controller="Routes" asp-action="Index" class="list-group-item list-group-item-action">Manage Routes & Ordered Stations</a>
+                <a asp-area="Admin" asp-controller="Trains" asp-action="Index" class="list-group-item list-group-item-action">Manage Trains, Carriages & Global Seats</a>
+                <a asp-area="Admin" asp-controller="Trips" asp-action="Index" class="list-group-item list-group-item-action">Manage Trips & Schedules</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-bold">Operations & Academic Analysis</div>
+            <div class="list-group list-group-flush">
+                <a asp-area="Admin" asp-controller="Management" asp-action="Customers" class="list-group-item list-group-item-action">Customer Directory & History</a>
+                <a asp-area="Admin" asp-controller="Management" asp-action="Bookings" class="list-group-item list-group-item-action">Booking & Ticket Oversight</a>
+                <a asp-area="Admin" asp-controller="Analysis" asp-action="Index" class="list-group-item list-group-item-action">Algorithm Analysis & Benchmarking Dashboard</a>
+                <a asp-area="Admin" asp-controller="Visualization" asp-action="Index" class="list-group-item list-group-item-action">Railway Visualization & Simulation</a>
+            </div>
+        </div>
+    </div>
+</div>

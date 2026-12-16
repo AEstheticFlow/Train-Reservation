@@ -1,0 +1,26 @@
+@model Booking
+@{
+    ViewData["Title"] = $"Booking {Model.BookingReference}";
+}
+
+<h2>Booking @Model.BookingReference</h2>
+<p><strong>Customer:</strong> @Model.CustomerNameSnapshot (@Model.CustomerEmailSnapshot | @Model.CustomerPhoneSnapshot)</p>
+<p><strong>Journey:</strong> @Model.TrainTrip.Train.TrainNumber | @Model.SourceStation.Name → @Model.DestinationStation.Name | <strong>Status:</strong> @Model.Status | <strong>Total:</strong> @Model.TotalPrice.ToString("N2") EGP</p>
+
+<h5 class="mt-4">Tickets (@Model.Tickets.Count)</h5>
+<table class="table table-bordered">
+    <thead><tr><th>Ticket #</th><th>Carriage</th><th>Seat #</th><th>Price</th><th>Status</th></tr></thead>
+    <tbody>
+    @foreach (var t in Model.Tickets.OrderBy(x => x.Seat.SeatNumber))
+    {
+        <tr>
+            <td>@t.TicketNumber</td>
+            <td>Carriage @t.Seat.Carriage.CarriageNumber</td>
+            <td>Seat #@t.Seat.SeatNumber (Row @t.Seat.RowNumber, Col @t.Seat.ColumnNumber)</td>
+            <td>@t.Price.ToString("N2") EGP</td>
+            <td><span class="badge @(t.Status == TicketStatus.Active ? "bg-success" : "bg-secondary")">@t.Status</span></td>
+        </tr>
+    }
+    </tbody>
+</table>
+<a asp-action="Bookings" class="btn btn-secondary">Back to Bookings</a>
