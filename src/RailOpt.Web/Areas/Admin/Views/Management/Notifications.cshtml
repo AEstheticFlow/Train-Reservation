@@ -1,0 +1,61 @@
+@model List<NotificationLog>
+@{
+    ViewData["Title"] = "Notification Audit Log";
+}
+
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="fw-bold mb-0">Email &amp; SMS Notification Audit Log</h2>
+        <p class="text-muted small mb-0">Latest 100 customer booking, modification, refund, and cancellation dispatches.</p>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5"><input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Filter by recipient, subject, or message..." /></div>
+    <div class="col-auto"><button type="submit" class="btn btn-primary">Filter</button></div>
+    <div class="col-auto"><a asp-action="Notifications" class="btn btn-outline-secondary">Reset</a></div>
+</form>
+
+<div class="ro-card table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Time (UTC)</th>
+                <th>Channel</th>
+                <th>Event</th>
+                <th>Recipient</th>
+                <th>Booking</th>
+                <th>Subject &amp; Message</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var n in Model)
+        {
+            <tr>
+                <td class="small text-muted ro-tabular text-nowrap">@n.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                <td><span class="badge @(n.Channel == NotificationChannel.Email ? "bg-primary" : "bg-info text-dark")">@n.Channel</span></td>
+                <td><span class="badge bg-light text-dark border">@n.EventType</span></td>
+                <td class="small"><code>@n.Recipient</code></td>
+                <td class="small ro-tabular">
+                    @if (n.Booking is not null)
+                    {
+                        <a asp-action="BookingDetails" asp-route-id="@n.Booking.Id" class="text-decoration-none fw-semibold">@n.Booking.BookingReference</a>
+                    }
+                    else
+                    {
+                        <span class="text-muted">—</span>
+                    }
+                </td>
+                <td>
+                    <div class="fw-semibold small">@n.Subject</div>
+                    <div class="small text-muted">@n.Message</div>
+                </td>
+                <td><span class="badge @(n.Status == NotificationStatus.Sent ? "bg-success" : "bg-secondary")">@n.Status</span></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

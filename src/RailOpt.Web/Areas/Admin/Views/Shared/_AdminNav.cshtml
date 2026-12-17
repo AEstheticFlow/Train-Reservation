@@ -1,0 +1,41 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<nav class="ro-admin-nav mb-4 no-print" aria-label="Admin Navigation">
+    <ul class="nav nav-pills flex-wrap gap-1">
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Dashboard" ? "active" : "")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Overview</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Stations" ? "active" : "")" asp-area="Admin" asp-controller="Stations" asp-action="Index">Stations</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Routes" ? "active" : "")" asp-area="Admin" asp-controller="Routes" asp-action="Index">Routes</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Trains" ? "active" : "")" asp-area="Admin" asp-controller="Trains" asp-action="Index">Trains &amp; Seats</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Trips" ? "active" : "")" asp-area="Admin" asp-controller="Trips" asp-action="Index">Trips</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Management" && (action == "Customers" || action == "CustomerDetails") ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Customers">Customers</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Management" && (action == "Bookings" || action == "BookingDetails") ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Bookings">Bookings</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Management" && action == "VerifyTicket" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="VerifyTicket">Gate Scanner</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Management" && action == "Notifications" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Notifications">Notifications</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Analysis" ? "active" : "")" asp-area="Admin" asp-controller="Analysis" asp-action="Index">Algorithm Analysis</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(ctrl == "Visualization" ? "active" : "")" asp-area="Admin" asp-controller="Visualization" asp-action="Index">Network &amp; Sim</a>
+        </li>
+    </ul>
+</nav>

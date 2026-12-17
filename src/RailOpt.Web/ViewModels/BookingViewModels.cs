@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using RailOpt.Analysis.Sorting;
 using RailOpt.Application.DTOs;
 using RailOpt.Domain.Entities;
+using RailOpt.Domain.Enums;
 
 namespace RailOpt.Web.ViewModels;
 
@@ -29,10 +30,26 @@ public class SearchTripsViewModel
     [Display(Name = "Sort By")]
     public SortCriterion SortCriterion { get; set; } = SortCriterion.EarliestDeparture;
 
+    [Display(Name = "Include 1-Transfer Connections")]
+    public bool IncludeTransfers { get; set; } = true;
+
     public List<Station> Stations { get; set; } = new();
     public List<TripSearchResultDto>? Results { get; set; }
+    public List<TransferJourneyResultDto>? TransferResults { get; set; }
     public double? SortElapsedMs { get; set; }
     public string? AppliedAlgorithmName { get; set; }
+    public int ActiveRoutesCount { get; set; }
+    public int UpcomingTripsCount { get; set; }
+}
+
+public class CheckoutPaymentInputModel
+{
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.SimulatedStripe;
+    public string? CardHolderName { get; set; }
+    public string? CardNumber { get; set; }
+    public string? Expiry { get; set; }
+    public string? Cvv { get; set; }
+    public string? WalletPhone { get; set; }
 }
 
 public class CustomerDashboardViewModel
@@ -40,6 +57,9 @@ public class CustomerDashboardViewModel
     public List<Booking> UpcomingBookings { get; set; } = new();
     public List<Booking> PreviousBookings { get; set; } = new();
     public List<Booking> CancelledBookings { get; set; } = new();
+    public List<NotificationLog> Notifications { get; set; } = new();
+    public decimal TotalConfirmedSpend { get; set; }
+    public decimal TotalRefunded { get; set; }
 }
 
 public class ModifyBookingViewModel

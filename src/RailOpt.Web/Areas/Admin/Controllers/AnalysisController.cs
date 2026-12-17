@@ -35,7 +35,6 @@ public class AnalysisController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(int k = 1, int knapsackCapacity = 10)
     {
-        // Default quick benchmark (100, 1000, 10000) on load; full 100,000 selectable via button
         ViewBag.Benchmarks = _benchmarkService.RunSortingBenchmarks(
             sizes: [100, 1000, 10_000],
             distributions: [DataDistribution.Random, DataDistribution.AlreadySorted, DataDistribution.ReverseSorted, DataDistribution.NearlySorted, DataDistribution.DuplicateHeavy],
@@ -104,8 +103,27 @@ public class AnalysisController : Controller
             new("REQ-106", 6, 510m)
         };
         var cap = Math.Clamp(knapsackCapacity, 1, 30);
+        var knapsackResult = _knapsack.Solve(requests, cap, includeDpTable: true);
+
+        // Trace optimal backtracking cells (i, w) in DP table for visual highlighting
+        var pathCells = new HashSet<string>();
+        if (knapsackResult.DpTable is not null)
+        {
+            var remW = cap;
+            for (var i = requests.Count; i >= 1; i--)
+            {
+                pathCells.Add($"{i},{remW}");
+                if (knapsackResult.DpTable[i, remW] != knapsackResult.DpTable[i - 1, remW])
+                {
+                    remW -= requests[i - 1].SeatsRequired;
+                }
+            }
+            pathCells.Add($"0,{remW}");
+        }
+
         ViewBag.KnapsackRequests = requests;
-        ViewBag.KnapsackResult = _knapsack.Solve(requests, cap, includeDpTable: true);
+        ViewBag.KnapsackResult = knapsackResult;
         ViewBag.KnapsackCapacity = cap;
+        ViewBag.KnapsackPathCells = pathCells;
     }
 }

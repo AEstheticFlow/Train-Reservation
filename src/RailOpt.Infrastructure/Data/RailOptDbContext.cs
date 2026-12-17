@@ -23,6 +23,8 @@ public class RailOptDbContext : IdentityDbContext<ApplicationUser>, IRailOptDbCo
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<SeatReservation> SeatReservations => Set<SeatReservation>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+    public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
 
     public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
         => Database.BeginTransactionAsync(cancellationToken);

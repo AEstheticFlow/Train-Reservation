@@ -11,3 +11,11 @@
 - Implemented Segment-Based Seat Allocation (first-K), SQL Server `sp_getapplock` concurrency, one-ticket-per-seat generation, printable tickets, booking seat modification, and atomic cancellation.
 - Implemented Quickselect, 0/1 Knapsack DP, Synthetic Dataset Generator, Sorting Benchmark Service, Chart.js Analysis Dashboard, and Cytoscape.js Visualization & Simulation.
 - Verified with 21 passing xUnit tests (including real SQL Server concurrency tests).
+
+## [Enhancements & UI Overhaul] - 2026-12-16
+- **QR Code Boarding Passes & Gate Scanner**: Added `Ticket.ValidationToken`, pure-C# `QrCodeSvgGenerator`, boarding pass print layout, and Admin `VerifyTicket` gate scanner.
+- **Payment Checkout & Refund Ledger**: Added `PaymentTransaction`, `PaymentValidationRules`, card/wallet/sandbox checkout UI, and automated charge/refund tracking.
+- **Email & SMS Notifications**: Added `NotificationLog`, `INotificationService` / `NotificationService` (with optional SMTP support), passenger inbox tab, and Admin notification audit log.
+- **Partial Ticket Cancellation**: Added `BookingService.CancelTicketAsync` allowing per-seat cancellation and partial refunds while preserving booking invariants.
+- **Multi-Route 1-Transfer Planning**: Added `TripSearchService.SearchTransferJourneysAsync`, `BookingService.ConfirmTransferBookingAsync`, and bidirectional `ALX-CAI` / `ASY-CAI` seeded routes & trips.
+- **UI/UX Overhaul**: Redesigned Customer and Admin interfaces with a unified RailOpt theme, 2×2 physical carriage seat grids, timeline itinerary cards, Knapsack DP backtracking path highlighting, and an interactive Merge/QuickSort step visualizer.

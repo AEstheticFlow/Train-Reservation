@@ -1,68 +1,173 @@
 @model RailOpt.Application.DTOs.ProposedAllocationDto
+@using RailOpt.Domain.Enums
 @{
-    ViewData["Title"] = "Proposed Seat Allocation";
+    ViewData["Title"] = "Seat Map & Checkout";
 }
 
-<h2 class="mb-3">Proposed Seat Allocation</h2>
-
-<div class="card mb-4">
-    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div>
-            <h5 class="mb-1">@Model.Trip.TrainNumber — @Model.Trip.TrainName</h5>
-            <p class="mb-0 text-muted">
-                @Model.Trip.SourceStationName → @Model.Trip.DestinationStationName |
-                Departure: @Model.Trip.DepartureTime.ToString("yyyy-MM-dd HH:mm") |
-                Arrival: @Model.Trip.ArrivalTime.ToString("yyyy-MM-dd HH:mm")
-            </p>
-        </div>
-        <div class="text-end">
-            <div class="fs-5 fw-bold">@Model.TotalPrice.ToString("N2") EGP</div>
-            <div class="small text-muted">@Model.RequestedSeats seat(s) × @Model.Trip.TicketPrice.ToString("N2") EGP</div>
-        </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="fw-bold mb-0">Seat Allocation &amp; Checkout</h2>
+        <p class="text-muted small mb-0">Review your automatically assigned seats and complete payment.</p>
     </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Back to Search</a>
 </div>
 
-<div class="alert alert-info">
-    <strong>Automatic First-K Allocation:</strong>
-    Proposed Seats:
-    @foreach (var seat in Model.SelectedSeats)
-    {
-        <span class="badge bg-primary me-1">Carriage @seat.CarriageNumber - Seat #@seat.SeatNumber (Row @seat.RowNumber, Col @seat.ColumnNumber)</span>
-    }
-    <div class="small mt-1 text-muted">Note: Proposed seats are not locked until you click Confirm Booking.</div>
-</div>
-
-<div class="mb-3 d-flex gap-3 small">
-    <span><span class="badge bg-primary">&nbsp;&nbsp;</span> Proposed for You</span>
-    <span><span class="badge bg-light text-dark border">&nbsp;&nbsp;</span> Available</span>
-    <span><span class="badge bg-secondary">&nbsp;&nbsp;</span> Reserved on Overlapping Segment</span>
-</div>
-
-@foreach (var carriageGroup in Model.AllSeatsLayout.GroupBy(s => s.CarriageNumber).OrderBy(g => g.Key))
-{
-    <div class="card mb-3">
-        <div class="card-header fw-bold">Carriage @carriageGroup.Key</div>
-        <div class="card-body">
-            <div class="d-flex flex-wrap gap-1">
-                @foreach (var s in carriageGroup.OrderBy(x => x.SeatNumber))
-                {
-                    var badgeClass = s.IsProposed
-                        ? "bg-primary text-white"
-                        : (s.IsAvailable ? "bg-light text-dark border" : "bg-secondary text-white");
-                    <span class="badge @badgeClass" style="min-width:48px;" title="Row @s.RowNumber, Col @s.ColumnNumber (@s.SeatType)">
-                        #@s.SeatNumber
-                    </span>
-                }
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="ro-card p-3 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <span class="badge text-bg-primary me-1">@Model.Trip.TrainNumber</span>
+                    <strong>@Model.Trip.TrainName</strong>
+                    <div class="small text-muted mt-1">
+                        @Model.Trip.SourceStationName &rarr; @Model.Trip.DestinationStationName
+                        &bull; Departs @Model.Trip.DepartureTime.ToString("MMM dd, HH:mm")
+                        &bull; Arrives @Model.Trip.ArrivalTime.ToString("MMM dd, HH:mm")
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="small text-muted">Proposed Seats (@Model.RequestedSeats)</div>
+                    @foreach (var seat in Model.SelectedSeats)
+                    {
+                        <span class="badge bg-primary me-1">C@seat.CarriageNumber-#@seat.SeatNumber</span>
+                    }
+                </div>
             </div>
         </div>
-    </div>
-}
 
-<form asp-action="Confirm" method="post" class="mt-4 d-flex gap-2">
-    <input type="hidden" name="tripId" value="@Model.Trip.TrainTripId" />
-    <input type="hidden" name="sourceStationId" value="@Model.Trip.SourceStationId" />
-    <input type="hidden" name="destinationStationId" value="@Model.Trip.DestinationStationId" />
-    <input type="hidden" name="seatCount" value="@Model.RequestedSeats" />
-    <button type="submit" class="btn btn-success btn-lg">Confirm Booking (@Model.TotalPrice.ToString("N2") EGP)</button>
-    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-lg">Back to Search</a>
-</form>
+        <div class="d-flex flex-wrap gap-3 small mb-3">
+            <span class="d-inline-flex align-items-center gap-1"><span class="ro-seat ro-seat-proposed px-2 py-0">#</span> Proposed for You</span>
+            <span class="d-inline-flex align-items-center gap-1"><span class="ro-seat ro-seat-available px-2 py-0">#</span> Available</span>
+            <span class="d-inline-flex align-items-center gap-1"><span class="ro-seat ro-seat-reserved px-2 py-0">#</span> Reserved on Overlapping Segment</span>
+        </div>
+
+        @foreach (var carriageGroup in Model.AllSeatsLayout.GroupBy(s => s.CarriageNumber).OrderBy(g => g.Key))
+        {
+            <div class="ro-carriage mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold">Carriage @carriageGroup.Key</span>
+                    <span class="small text-muted">2 &times; 2 Coach Layout &bull; @carriageGroup.Count(x => x.IsAvailable) available</span>
+                </div>
+                @foreach (var rowGroup in carriageGroup.GroupBy(s => s.RowNumber).OrderBy(r => r.Key))
+                {
+                    var cols = rowGroup.OrderBy(c => c.ColumnNumber).ToList();
+                    <div class="ro-seat-row">
+                        <div class="ro-row-num">R@rowGroup.Key</div>
+                        @for (var idx = 0; idx < 4; idx++)
+                        {
+                            if (idx == 2)
+                            {
+                                <div class="ro-aisle">AISLE</div>
+                            }
+                            if (idx < cols.Count)
+                            {
+                                var s = cols[idx];
+                                var cls = s.IsProposed ? "ro-seat-proposed" : (s.IsAvailable ? "ro-seat-available" : "ro-seat-reserved");
+                                var typeCode = s.SeatType == SeatType.Window ? "WIN" : (s.SeatType == SeatType.Aisle ? "AIS" : "STD");
+                                <div class="ro-seat @cls" title="Carriage @s.CarriageNumber, Seat #@s.SeatNumber (Row @s.RowNumber, Col @s.ColumnNumber - @s.SeatType)">
+                                    #@s.SeatNumber
+                                    <small>@typeCode</small>
+                                </div>
+                            }
+                            else
+                            {
+                                <div></div>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="ro-card p-4 sticky-top" style="top: 1rem;">
+            <h5 class="fw-bold mb-3">Payment &amp; Confirmation</h5>
+            <div class="bg-light rounded-3 p-3 mb-3 small">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Ticket Fare (@Model.RequestedSeats &times; @Model.Trip.TicketPrice.ToString("N2") EGP)</span>
+                    <strong class="ro-tabular">@Model.TotalPrice.ToString("N2") EGP</strong>
+                </div>
+                <div class="d-flex justify-content-between text-muted">
+                    <span>Distance</span>
+                    <span class="ro-tabular">@Model.Trip.JourneyDistanceKm.ToString("N1") km</span>
+                </div>
+                <hr class="my-2" />
+                <div class="d-flex justify-content-between fs-6 fw-bold">
+                    <span>Total Due</span>
+                    <span class="text-primary ro-tabular">@Model.TotalPrice.ToString("N2") EGP</span>
+                </div>
+            </div>
+
+            <form asp-action="Confirm" method="post" id="checkoutForm">
+                <input type="hidden" name="tripId" value="@Model.Trip.TrainTripId" />
+                <input type="hidden" name="sourceStationId" value="@Model.Trip.SourceStationId" />
+                <input type="hidden" name="destinationStationId" value="@Model.Trip.DestinationStationId" />
+                <input type="hidden" name="seatCount" value="@Model.RequestedSeats" />
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Payment Method</label>
+                    <select name="PaymentMethod" id="paymentMethodSelect" class="form-select">
+                        <option value="@((int)PaymentMethod.SimulatedStripe)">RailOpt Instant Checkout (Sandbox)</option>
+                        <option value="@((int)PaymentMethod.CreditCard)">Credit Card (Visa / Mastercard)</option>
+                        <option value="@((int)PaymentMethod.DebitCard)">Debit Card</option>
+                        <option value="@((int)PaymentMethod.MobileWallet)">Mobile Wallet (Vodafone / Orange / InstaPay)</option>
+                    </select>
+                </div>
+
+                <div id="cardFields" class="d-none">
+                    <div class="mb-2">
+                        <label class="form-label small">Cardholder Name</label>
+                        <input type="text" name="CardHolderName" class="form-control form-control-sm" placeholder="Name on card" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Card Number</label>
+                        <input type="text" name="CardNumber" class="form-control form-control-sm ro-tabular" placeholder="4111 1111 1111 1111" maxlength="23" />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Expiry (MM/YY)</label>
+                            <input type="text" name="Expiry" class="form-control form-control-sm ro-tabular" placeholder="12/28" maxlength="7" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">CVV</label>
+                            <input type="password" name="Cvv" class="form-control form-control-sm ro-tabular" placeholder="123" maxlength="4" />
+                        </div>
+                    </div>
+                </div>
+
+                <div id="walletFields" class="d-none mb-3">
+                    <label class="form-label small">Wallet Phone Number</label>
+                    <input type="text" name="WalletPhone" class="form-control form-control-sm ro-tabular" placeholder="+201001234567" />
+                </div>
+
+                <div class="alert alert-light border small py-2 mb-3">
+                    Seats are locked transactionally using SQL Server <code>sp_getapplock</code> upon confirmation.
+                </div>
+
+                <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold">
+                    Pay &amp; Confirm (@Model.TotalPrice.ToString("N2") EGP)
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const sel = document.getElementById('paymentMethodSelect');
+            const cardFields = document.getElementById('cardFields');
+            const walletFields = document.getElementById('walletFields');
+            function toggle() {
+                const val = sel.value;
+                cardFields.classList.toggle('d-none', val !== '1' && val !== '2');
+                walletFields.classList.toggle('d-none', val !== '3');
+            }
+            if (sel) {
+                sel.addEventListener('change', toggle);
+                toggle();
+            }
+        })();
+    </script>
+}

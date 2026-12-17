@@ -4,24 +4,32 @@
     ViewData["Title"] = $"Customer: {customer?.FullName}";
 }
 
-<h2>@customer?.FullName</h2>
-<p class="text-muted">@customer?.Email | @customer?.PhoneNumber</p>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
 
-<table class="table table-striped mt-3">
-    <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Seats</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
-    <tbody>
-    @foreach (var b in Model)
-    {
-        <tr>
-            <td><strong>@b.BookingReference</strong></td>
-            <td>@b.TrainTrip.Train.TrainNumber</td>
-            <td>@b.SourceStation.Code → @b.DestinationStation.Code</td>
-            <td>@b.NumberOfSeats</td>
-            <td>@b.TotalPrice.ToString("N2") EGP</td>
-            <td><span class="badge @(b.Status == BookingStatus.Confirmed ? "bg-success" : "bg-secondary")">@b.Status</span></td>
-            <td><a asp-action="BookingDetails" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary">View Tickets</a></td>
-        </tr>
-    }
-    </tbody>
-</table>
-<a asp-action="Customers" class="btn btn-secondary">Back to Customers</a>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold mb-0">@customer?.FullName</h2>
+        <p class="text-muted small mb-0">@customer?.Email | @customer?.PhoneNumber</p>
+    </div>
+    <a asp-action="Customers" class="btn btn-outline-secondary btn-sm">Back to Customers</a>
+</div>
+
+<div class="ro-card table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Seats</th><th>Total</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+        @foreach (var b in Model)
+        {
+            <tr>
+                <td class="ro-tabular"><strong>@b.BookingReference</strong></td>
+                <td>@b.TrainTrip.Train.TrainNumber</td>
+                <td>@b.SourceStation.Code &rarr; @b.DestinationStation.Code</td>
+                <td class="ro-tabular">@b.NumberOfSeats</td>
+                <td class="ro-tabular">@b.TotalPrice.ToString("N2") EGP</td>
+                <td><span class="badge @(b.Status == BookingStatus.Confirmed ? "bg-success" : "bg-secondary")">@b.Status</span></td>
+                <td class="text-end"><a asp-action="BookingDetails" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary">View Tickets</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

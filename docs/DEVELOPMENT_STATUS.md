@@ -1,23 +1,23 @@
 # Development Status
 
 ## Completed
-- **Phase 0 — Project Foundation**: Solution, layered projects, NuGet packages, `.gitignore`, baseline docs.
-- **Phase 1 & 2 — Domain and Database**: All 11 domain entities, enums, domain rules (`RouteRules`, `SeatNumberingRules`, `SegmentOverlapRules`, `ScheduleCalculator`, `PricingRules`), `ApplicationUser`, `RailOptDbContext`, EF Core configurations, `InitialCreate` migration applied to `.\SQLEXPRESS`, idempotent `DbSeeder`, and 12 Domain unit tests.
+- **Phase 0 — Project Foundation**: Solution, layered projects, NuGet packages, `.gitignore`, baseline docs, template `Class1.cs` files cleaned up.
+- **Phase 1 & 2 — Domain and Database**: All 13 domain entities (including `PaymentTransaction` and `NotificationLog`), enums, domain rules (`RouteRules`, `SeatNumberingRules`, `SegmentOverlapRules`, `ScheduleCalculator`, `PricingRules`, `PaymentValidationRules`), `ApplicationUser`, `RailOptDbContext`, EF Core configurations, `InitialCreate` + `AddEnhancements` migrations, additive/idempotent bidirectional `DbSeeder`, and Domain unit tests.
 - **Phase 3 — Authentication & Customer Profiles**: Registration (with phone normalization), Customer & Admin login, Logout, Profile management, Password change, Password recovery, role-based authorization (`Admin`, `Customer`).
-- **Phase 4 — Admin Railway Management**: Stations, Routes & ordered RouteStations, Trains/Carriages/Global Seats, Trips & Schedules, Customer & Booking oversight.
-- **Phase 5 & 6 — Search & Academic Algorithms**: `TripSearchService`, `MergeSortAlgorithm`, `RandomizedQuickSortAlgorithm`, `QuickSelectAlgorithm`, `KnapsackSolver`, `SyntheticDatasetGenerator`, `SortingBenchmarkService`, and 6 Analysis unit tests.
-- **Phase 7 & 8 — Booking, Tickets, Modification & Cancellation**: `BookingService` with SQL Server `sp_getapplock` concurrency protection, first-K allocation & physical seat layout, one ticket per seat, printable ticket view, seat count increase/decrease, atomic cancellation, and 3 SQL Server integration/concurrency tests.
-- **Phase 9 & 10 — Analysis Dashboard & Visualization**: Admin Analysis Dashboard (Chart.js benchmarks, Quickselect, Knapsack DP table) and Visualization & Simulation (Cytoscape.js network graph, schedule, in-memory train movement simulator, segment seat occupancy).
-- **Phase 11 & 12 — Integration & Documentation**: Full solution build (0 errors), 21/21 xUnit tests passing, complete `docs/` suite and `TEAM_HANDOFF.md`.
+- **Phase 4 — Admin Railway Management**: Stations, Routes & ordered RouteStations, Trains/Carriages/Global Seats, Trips & Schedules, Customer & Booking oversight, Gate Ticket Scanner, Notification Audit Log.
+- **Phase 5 & 6 — Search & Academic Algorithms**: `TripSearchService` (direct + 1-transfer multi-route journeys), `MergeSortAlgorithm`, `RandomizedQuickSortAlgorithm`, `QuickSelectAlgorithm`, `KnapsackSolver`, `SyntheticDatasetGenerator`, `SortingBenchmarkService`, and Analysis unit tests.
+- **Phase 7 & 8 — Booking, Tickets, QR, Payments, Notifications & Cancellation**: `BookingService` with SQL Server `sp_getapplock` concurrency protection, first-K allocation & physical 2×2 carriage seat map, one ticket per seat with cryptographic `ValidationToken` & pure-C# ISO-18004 SVG QR code (`QrCodeSvgGenerator`), payment checkout & refund ledger, Email/SMS notification logging, partial ticket cancellation, seat count increase/decrease, atomic cancellation, transfer checkout with rollback, and SQL Server integration/concurrency tests.
+- **Phase 9 & 10 — Analysis Dashboard & Visualization**: Modern Admin Operations dashboard, interactive Chart.js distribution/type benchmarks, client-side Merge/QuickSort step visualizer, Quickselect, 0/1 Knapsack DP table with highlighted optimal backtracking path, Cytoscape.js network graph synced with the train movement simulator, and 2×2 carriage seat occupancy view.
+- **Phase 11 & 12 — UI Overhaul & Documentation**: Cohesive RailOpt modern design system across Customer and Admin portals, updated `docs/` suite.
 
 ## In Progress
 - None.
 
 ## Pending
-- Optional future enhancements tracked in `docs/FUTURE_ENHANCEMENTS.md`.
+- None (`docs/FUTURE_ENHANCEMENTS.md` items all implemented).
 
 ## Known Issues
-- See `docs/KNOWN_ISSUES.md` (NU1902/NU1903 NuGet advisory warnings on `.NET 10.0.0` packages; LocalDB logon trigger `17892` on this host resolved by using `.\SQLEXPRESS`).
+- See `docs/KNOWN_ISSUES.md` (NU1902/NU1903 NuGet advisory warnings on `.NET 10.0.0` packages).
 
 ## Last Updated
 - 2026-12-16

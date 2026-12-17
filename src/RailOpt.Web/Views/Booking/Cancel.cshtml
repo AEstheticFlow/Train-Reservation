@@ -3,15 +3,23 @@
     ViewData["Title"] = "Cancel Booking";
 }
 
-<div class="alert alert-danger mt-4">
-    <h4>Confirm Cancellation — @Model.BookingReference</h4>
-    <p>
-        Are you sure you want to cancel your booking on <strong>@Model.TrainTrip.Train.TrainNumber</strong>
-        (@Model.SourceStation.Name → @Model.DestinationStation.Name) for <strong>@Model.NumberOfSeats seat(s)</strong>?
-    </p>
-    <p class="small">All associated tickets will be cancelled and seats will be released for other passengers.</p>
-    <form asp-action="CancelConfirmed" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
-        <button type="submit" class="btn btn-danger">Yes, Cancel Booking</button>
-        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Keep Booking</a>
-    </form>
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="ro-card border-danger p-4">
+            <span class="badge bg-danger mb-2">Cancellation Confirmation</span>
+            <h3 class="fw-bold mb-2">Cancel Booking @Model.BookingReference?</h3>
+            <p class="mb-2">
+                You are about to cancel your booking on <strong>@Model.TrainTrip.Train.TrainNumber</strong>
+                (@Model.SourceStation.Name &rarr; @Model.DestinationStation.Name) for <strong>@Model.NumberOfSeats seat(s)</strong>
+                totaling <strong class="ro-tabular">@Model.TotalPrice.ToString("N2") EGP</strong>.
+            </p>
+            <p class="small text-muted mb-4">
+                All active tickets will be marked cancelled, seats will be released for other passengers, and a full refund transaction + notification will be recorded.
+            </p>
+            <form asp-action="CancelConfirmed" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                <button type="submit" class="btn btn-danger fw-semibold">Yes, Cancel &amp; Refund</button>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Keep Booking</a>
+            </form>
+        </div>
+    </div>
 </div>

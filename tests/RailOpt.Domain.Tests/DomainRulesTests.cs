@@ -1,4 +1,5 @@
 using RailOpt.Domain.Entities;
+using RailOpt.Domain.Enums;
 using RailOpt.Domain.Rules;
 
 namespace RailOpt.Domain.Tests;
@@ -118,5 +119,25 @@ public class DomainRulesTests
     {
         var price = PricingRules.CalculateTicketPrice(150m, 0.75m);
         Assert.Equal(112.50m, price);
+    }
+
+    [Fact]
+    public void PaymentValidationRules_ValidatesLuhnCardsExpiryAndWallet()
+    {
+        Assert.True(PaymentValidationRules.ValidateLuhn("4111111111111111"));
+        Assert.False(PaymentValidationRules.ValidateLuhn("4111111111111112"));
+
+        var cardLast4 = PaymentValidationRules.ValidatePaymentInput(PaymentMethod.CreditCard, "4111 1111 1111 1111", "12/30", "123", null);
+        Assert.Equal("1111", cardLast4);
+
+        var walletLast4 = PaymentValidationRules.ValidatePaymentInput(PaymentMethod.MobileWallet, null, null, null, "+201001234567");
+        Assert.Equal("4567", walletLast4);
+
+        var simu = PaymentValidationRules.ValidatePaymentInput(PaymentMethod.SimulatedStripe, null, null, null, null);
+        Assert.Equal("SIMU", simu);
+
+        Assert.Throws<DomainException>(() => PaymentValidationRules.ValidatePaymentInput(PaymentMethod.CreditCard, "4111111111111112", "12/30", "123", null));
+        Assert.Throws<DomainException>(() => PaymentValidationRules.ValidatePaymentInput(PaymentMethod.CreditCard, "4111111111111111", "01/20", "123", null));
+        Assert.Throws<DomainException>(() => PaymentValidationRules.ValidatePaymentInput(PaymentMethod.MobileWallet, null, null, null, "123"));
     }
 }

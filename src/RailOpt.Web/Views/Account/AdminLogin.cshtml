@@ -5,25 +5,26 @@
 
 <div class="row justify-content-center mt-4">
     <div class="col-md-5">
-        <div class="card shadow-sm border-danger">
-            <div class="card-header bg-danger text-white">
-                <h4 class="mb-0">Administrator Sign In</h4>
+        <div class="ro-card overflow-hidden">
+            <div class="p-4 bg-dark text-white">
+                <span class="badge bg-warning text-dark mb-1">Restricted Operations</span>
+                <h4 class="mb-0 fw-bold">Administrator Sign In</h4>
             </div>
-            <div class="card-body">
+            <div class="p-4">
                 <form asp-action="AdminLogin" method="post">
                     <input type="hidden" asp-for="ReturnUrl" />
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
                     <div class="mb-3">
-                        <label asp-for="Email" class="form-label"></label>
+                        <label asp-for="Email" class="form-label small fw-semibold"></label>
                         <input asp-for="Email" class="form-control" autocomplete="username" />
-                        <span asp-validation-for="Email" class="text-danger"></span>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
                     </div>
                     <div class="mb-3">
-                        <label asp-for="Password" class="form-label"></label>
+                        <label asp-for="Password" class="form-label small fw-semibold"></label>
                         <input asp-for="Password" class="form-control" autocomplete="current-password" />
-                        <span asp-validation-for="Password" class="text-danger"></span>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
                     </div>
-                    <button type="submit" class="btn btn-danger w-100">Sign In to Admin Panel</button>
+                    <button type="submit" class="btn btn-dark w-100 fw-semibold py-2">Sign In to Operations</button>
                 </form>
             </div>
         </div>

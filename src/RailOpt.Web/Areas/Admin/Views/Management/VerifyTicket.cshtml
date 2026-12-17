@@ -1,0 +1,81 @@
+@using RailOpt.Application.DTOs
+@{
+    ViewData["Title"] = "Gate Ticket Scanner";
+    var code = ViewBag.Code as string ?? string.Empty;
+    var result = ViewBag.Verification as TicketVerificationResultDto;
+    var samples = ViewBag.SampleTickets as IEnumerable<dynamic>;
+}
+
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="ro-card p-4">
+            <h3 class="fw-bold mb-1">QR Gate Ticket Verification</h3>
+            <p class="text-muted small mb-3">
+                Scan or paste a ticket's QR payload (<code>RAILOPT|TKT-...|TOKEN</code>), validation token, or ticket number.
+            </p>
+
+            <form method="get" asp-action="VerifyTicket" class="row g-2 mb-4">
+                <div class="col-md-9">
+                    <input type="text" name="code" value="@code" class="form-control ro-tabular" placeholder="RAILOPT|TKT-...|... or TKT-..." autofocus />
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Verify Gate Pass</button>
+                </div>
+            </form>
+
+            @if (result is not null)
+            {
+                var alertClass = result.IsValidForBoarding ? "alert-success border-success" : "alert-danger border-danger";
+                <div class="alert @alertClass border p-4 mb-0">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="fw-bold mb-0">@result.StatusBadge</h5>
+                        <span class="badge @(result.IsValidForBoarding ? "bg-success" : "bg-danger")">
+                            @(result.IsValidForBoarding ? "ALLOW BOARDING" : "DENY BOARDING")
+                        </span>
+                    </div>
+                    <p class="mb-3">@result.Message</p>
+                    @if (result.IsFound)
+                    {
+                        <div class="bg-white rounded-3 p-3 text-dark small">
+                            <div class="row g-2">
+                                <div class="col-sm-6"><strong>Ticket #:</strong> <span class="ro-tabular">@result.TicketNumber</span></div>
+                                <div class="col-sm-6"><strong>Booking Ref:</strong> <span class="ro-tabular">@result.BookingReference</span></div>
+                                <div class="col-sm-6"><strong>Passenger:</strong> @result.PassengerName</div>
+                                <div class="col-sm-6"><strong>Price:</strong> @result.Price?.ToString("N2") EGP</div>
+                                <div class="col-12"><strong>Train:</strong> @result.TrainLabel</div>
+                                <div class="col-12"><strong>Segment:</strong> @result.RouteLabel</div>
+                                <div class="col-12"><strong>Seat:</strong> @result.SeatLabel</div>
+                                <div class="col-12"><strong>Departure:</strong> @result.DepartureTime?.ToString("yyyy-MM-dd HH:mm")</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="ro-card p-4">
+            <h5 class="fw-bold mb-2">Recent Issued Tickets (Quick Test)</h5>
+            <p class="small text-muted">Click any token below to simulate a gate scan.</p>
+            @if (samples is not null)
+            {
+                <div class="list-group">
+                    @foreach (var s in samples)
+                    {
+                        <a asp-action="VerifyTicket" asp-route-code="@($"RAILOPT|{s.TicketNumber}|{s.ValidationToken}")"
+                           class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong class="ro-tabular small">@s.TicketNumber</strong>
+                                <span class="badge @(s.Status.ToString() == "Active" ? "bg-success" : "bg-secondary")">@s.Status</span>
+                            </div>
+                            <code class="small text-muted text-break">@s.ValidationToken</code>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -7,91 +7,111 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/RailOpt.Web.styles.css" asp-append-version="true" />
-    <style>
-        @@media print {
-            .no-print, header, footer { display: none !important; }
-            .container { max-width: 100% !important; }
-        }
-    </style>
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100">
+    @{
+        var area = ViewContext.RouteData.Values["area"]?.ToString();
+        var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+        var action = ViewContext.RouteData.Values["action"]?.ToString();
+    }
     <header class="no-print">
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg navbar-dark ro-navbar mb-4 py-2">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">RailOpt</a>
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="4" y="3" width="16" height="14" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5"/>
+                        <rect x="7" y="6" width="10" height="5" rx="1.2" fill="#e0f2fe"/>
+                        <circle cx="8.5" cy="14" r="1.2" fill="#fbbf24"/>
+                        <circle cx="15.5" cy="14" r="1.2" fill="#fbbf24"/>
+                        <path d="M7 17L4.5 21M17 17L19.5 21M6 20H18" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                    <span>Rail<span class="text-warning">Opt</span></span>
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="mainNav">
-                    <ul class="navbar-nav me-auto">
+                    <ul class="navbar-nav me-auto gap-1">
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Search Trains</a>
+                            <a class="nav-link @(string.IsNullOrEmpty(area) && ctrl == "Home" && action != "Privacy" ? "active" : "")"
+                               asp-area="" asp-controller="Home" asp-action="Index">Search Trains</a>
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Booking" asp-action="Dashboard">My Bookings</a>
+                                <a class="nav-link @(string.IsNullOrEmpty(area) && ctrl == "Booking" ? "active" : "")"
+                                   asp-area="" asp-controller="Booking" asp-action="Dashboard">My Bookings</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Profile">Profile</a>
+                                <a class="nav-link @(string.IsNullOrEmpty(area) && ctrl == "Account" && action == "Profile" ? "active" : "")"
+                                   asp-area="" asp-controller="Account" asp-action="Profile">Profile</a>
                             </li>
                         }
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-warning fw-semibold" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin Panel</a>
+                                <a class="nav-link @(area == "Admin" ? "active" : "text-warning")"
+                                   asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin Operations</a>
                             </li>
                         }
                     </ul>
-                    <ul class="navbar-nav">
+                    <ul class="navbar-nav align-items-lg-center gap-2">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item d-flex align-items-center me-2 text-light small">
-                                @User.Identity.Name
+                            <li class="nav-item d-flex align-items-center gap-2 text-light small me-1">
+                                <span class="badge @(User.IsInRole("Admin") ? "bg-warning text-dark" : "bg-primary")">
+                                    @(User.IsInRole("Admin") ? "Admin" : "Passenger")
+                                </span>
+                                <span class="opacity-75">@User.Identity.Name</span>
                             </li>
                             <li class="nav-item">
                                 <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                                    <button type="submit" class="btn btn-outline-light btn-sm px-3">Logout</button>
                                 </form>
                             </li>
                         }
                         else
                         {
-                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Login</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Account" asp-action="Register">Register</a></li>
-                            <li class="nav-item"><a class="nav-link text-secondary" asp-area="" asp-controller="Account" asp-action="AdminLogin">Admin</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Sign In</a></li>
+                            <li class="nav-item"><a class="btn btn-warning btn-sm fw-semibold px-3" asp-area="" asp-controller="Account" asp-action="Register">Create Account</a></li>
+                            <li class="nav-item"><a class="nav-link small opacity-75" asp-area="" asp-controller="Account" asp-action="AdminLogin">Admin</a></li>
                         }
                     </ul>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
+
+    <div class="container flex-grow-1">
         @if (TempData["SuccessMessage"] is string successMsg)
         {
-            <div class="alert alert-success alert-dismissible fade show no-print" role="alert">
-                @successMsg
+            <div class="alert alert-success alert-dismissible fade show shadow-sm no-print" role="alert">
+                <strong>Success:</strong> @successMsg
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         }
         @if (TempData["ErrorMessage"] is string errorMsg)
         {
-            <div class="alert alert-danger alert-dismissible fade show no-print" role="alert">
-                @errorMsg
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm no-print" role="alert">
+                <strong>Notice:</strong> @errorMsg
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         }
-        <main role="main" class="pb-4">
+        <main role="main" class="pb-5">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted no-print py-3">
-        <div class="container d-flex justify-content-between small">
-            <span>&copy; 2026 RailOpt — Railway Booking &amp; Algorithm Analysis System</span>
-            <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="ro-footer no-print py-3 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+            <span>&copy; 2026 <strong>RailOpt</strong> — Railway Booking, Concurrency &amp; Algorithm Analysis Platform</span>
+            <div class="d-flex gap-3">
+                <a class="text-decoration-none text-muted" asp-area="" asp-controller="Home" asp-action="Index">Search</a>
+                <a class="text-decoration-none text-muted" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            </div>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

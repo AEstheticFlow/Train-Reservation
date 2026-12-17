@@ -27,4 +27,5 @@ public class Booking
     public Station DestinationStation { get; set; } = null!;
     public ICollection<SeatReservation> SeatReservations { get; set; } = new List<SeatReservation>();
     public ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
+    public ICollection<PaymentTransaction> PaymentTransactions { get; set; } = new List<PaymentTransaction>();
 }

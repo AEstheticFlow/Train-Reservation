@@ -1,0 +1,132 @@
+@model RailOpt.Application.DTOs.ProposedTransferAllocationDto
+@using RailOpt.Domain.Enums
+@{
+    ViewData["Title"] = "Connecting Transfer Checkout";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <span class="badge text-bg-warning text-dark mb-1">1-Transfer Connecting Journey</span>
+        <h2 class="fw-bold mb-0">Transfer Seat Allocation &amp; Checkout</h2>
+        <p class="text-muted small mb-0">Transfer at <strong>@Model.TransferStationName</strong> &bull; Layover: <strong>@Model.LayoverMinutes min</strong></p>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Back to Search</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="ro-card p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div>
+                    <span class="badge text-bg-primary">Leg 1</span>
+                    <strong class="ms-1">@Model.Leg1.Trip.TrainNumber — @Model.Leg1.Trip.TrainName</strong>
+                    <div class="small text-muted">@Model.Leg1.Trip.SourceStationName &rarr; @Model.Leg1.Trip.DestinationStationName (@Model.Leg1.Trip.DepartureTime.ToString("HH:mm") &ndash; @Model.Leg1.Trip.ArrivalTime.ToString("HH:mm"))</div>
+                </div>
+                <div>
+                    @foreach (var seat in Model.Leg1.SelectedSeats)
+                    {
+                        <span class="badge bg-primary me-1">C@seat.CarriageNumber-#@seat.SeatNumber</span>
+                    }
+                </div>
+            </div>
+            <div class="small text-muted">Leg 1 Fare: <strong>@Model.Leg1.TotalPrice.ToString("N2") EGP</strong></div>
+        </div>
+
+        <div class="ro-card p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div>
+                    <span class="badge text-bg-info text-dark">Leg 2</span>
+                    <strong class="ms-1">@Model.Leg2.Trip.TrainNumber — @Model.Leg2.Trip.TrainName</strong>
+                    <div class="small text-muted">@Model.Leg2.Trip.SourceStationName &rarr; @Model.Leg2.Trip.DestinationStationName (@Model.Leg2.Trip.DepartureTime.ToString("HH:mm") &ndash; @Model.Leg2.Trip.ArrivalTime.ToString("HH:mm"))</div>
+                </div>
+                <div>
+                    @foreach (var seat in Model.Leg2.SelectedSeats)
+                    {
+                        <span class="badge bg-primary me-1">C@seat.CarriageNumber-#@seat.SeatNumber</span>
+                    }
+                </div>
+            </div>
+            <div class="small text-muted">Leg 2 Fare: <strong>@Model.Leg2.TotalPrice.ToString("N2") EGP</strong></div>
+        </div>
+
+        <div class="alert alert-info small">
+            Confirming will issue two synchronized bookings (one per leg) and send combined confirmation notifications. If Leg 2 seats become unavailable during checkout, Leg 1 is automatically rolled back.
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="ro-card p-4">
+            <h5 class="fw-bold mb-3">Combined Checkout</h5>
+            <div class="bg-light rounded-3 p-3 mb-3 small">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Leg 1 (@Model.Leg1.RequestedSeats seat(s))</span>
+                    <strong class="ro-tabular">@Model.Leg1.TotalPrice.ToString("N2") EGP</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Leg 2 (@Model.Leg2.RequestedSeats seat(s))</span>
+                    <strong class="ro-tabular">@Model.Leg2.TotalPrice.ToString("N2") EGP</strong>
+                </div>
+                <hr class="my-2" />
+                <div class="d-flex justify-content-between fs-6 fw-bold">
+                    <span>Combined Total</span>
+                    <span class="text-primary ro-tabular">@Model.CombinedTotalPrice.ToString("N2") EGP</span>
+                </div>
+            </div>
+
+            <form asp-action="ConfirmTransfer" method="post">
+                <input type="hidden" name="leg1TripId" value="@Model.Leg1.Trip.TrainTripId" />
+                <input type="hidden" name="sourceStationId" value="@Model.Leg1.Trip.SourceStationId" />
+                <input type="hidden" name="transferStationId" value="@Model.Leg1.Trip.DestinationStationId" />
+                <input type="hidden" name="leg2TripId" value="@Model.Leg2.Trip.TrainTripId" />
+                <input type="hidden" name="destinationStationId" value="@Model.Leg2.Trip.DestinationStationId" />
+                <input type="hidden" name="seatCount" value="@Model.Leg1.RequestedSeats" />
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Payment Method</label>
+                    <select name="PaymentMethod" id="txPaymentMethod" class="form-select">
+                        <option value="@((int)PaymentMethod.SimulatedStripe)">RailOpt Instant Checkout (Sandbox)</option>
+                        <option value="@((int)PaymentMethod.CreditCard)">Credit Card</option>
+                        <option value="@((int)PaymentMethod.DebitCard)">Debit Card</option>
+                        <option value="@((int)PaymentMethod.MobileWallet)">Mobile Wallet</option>
+                    </select>
+                </div>
+
+                <div id="txCardFields" class="d-none">
+                    <div class="mb-2">
+                        <input type="text" name="CardHolderName" class="form-control form-control-sm" placeholder="Cardholder Name" />
+                    </div>
+                    <div class="mb-2">
+                        <input type="text" name="CardNumber" class="form-control form-control-sm ro-tabular" placeholder="Card Number" maxlength="23" />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><input type="text" name="Expiry" class="form-control form-control-sm" placeholder="MM/YY" maxlength="7" /></div>
+                        <div class="col-6"><input type="password" name="Cvv" class="form-control form-control-sm" placeholder="CVV" maxlength="4" /></div>
+                    </div>
+                </div>
+
+                <div id="txWalletFields" class="d-none mb-3">
+                    <input type="text" name="WalletPhone" class="form-control form-control-sm" placeholder="+201001234567" />
+                </div>
+
+                <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold">
+                    Confirm Transfer (@Model.CombinedTotalPrice.ToString("N2") EGP)
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const sel = document.getElementById('txPaymentMethod');
+            const card = document.getElementById('txCardFields');
+            const wallet = document.getElementById('txWalletFields');
+            function toggle() {
+                card.classList.toggle('d-none', sel.value !== '1' && sel.value !== '2');
+                wallet.classList.toggle('d-none', sel.value !== '3');
+            }
+            if (sel) { sel.addEventListener('change', toggle); toggle(); }
+        })();
+    </script>
+}

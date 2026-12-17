@@ -3,116 +3,303 @@
 @using RailOpt.Application.DTOs
 @{
     ViewData["Title"] = "Search Trains";
+    var cairo = Model.Stations.FirstOrDefault(s => s.Code == "CAI")?.Id;
+    var alex = Model.Stations.FirstOrDefault(s => s.Code == "ALX")?.Id;
+    var asyut = Model.Stations.FirstOrDefault(s => s.Code == "ASY")?.Id;
+    var tomorrow = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
 }
 
-<div class="p-4 bg-light rounded-3 border mb-4">
-    <h1 class="display-6 fw-bold mb-1">Find &amp; Book Your Train</h1>
-    <p class="text-muted mb-3">Search segment-based availability and compare academic sorting algorithms in real time.</p>
+<div class="ro-hero mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3 position-relative" style="z-index:1;">
+        <div>
+            <span class="badge bg-warning text-dark fw-semibold mb-2">Smart Corridor &amp; Transfer Engine</span>
+            <h1 class="display-6 fw-bold mb-1">Book Egypt Rail Journeys</h1>
+            <p class="mb-0 text-white-50">Segment-level seat reuse, 1-transfer hub connections, and real-time academic sorting.</p>
+        </div>
+        <div class="d-flex gap-3 text-end">
+            <div class="bg-white bg-opacity-10 rounded-3 px-3 py-2">
+                <div class="small text-white-50">Active Corridors</div>
+                <div class="fs-5 fw-bold ro-tabular">@Model.ActiveRoutesCount</div>
+            </div>
+            <div class="bg-white bg-opacity-10 rounded-3 px-3 py-2">
+                <div class="small text-white-50">Upcoming Departures</div>
+                <div class="fs-5 fw-bold ro-tabular">@Model.UpcomingTripsCount</div>
+            </div>
+        </div>
+    </div>
 
-    <form asp-action="Search" method="get" class="row g-3">
-        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-        <div class="col-md-3">
-            <label asp-for="SourceStationId" class="form-label"></label>
-            <select asp-for="SourceStationId" class="form-select">
-                @foreach (var s in Model.Stations)
-                {
-                    <option value="@s.Id">@s.Name (@s.Code)</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-3">
-            <label asp-for="DestinationStationId" class="form-label"></label>
-            <select asp-for="DestinationStationId" class="form-select">
-                @foreach (var s in Model.Stations)
-                {
-                    <option value="@s.Id">@s.Name (@s.Code)</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-2">
-            <label asp-for="TravelDate" class="form-label"></label>
-            <input asp-for="TravelDate" type="date" class="form-control" value="@Model.TravelDate.ToString("yyyy-MM-dd")" />
-        </div>
-        <div class="col-md-1">
-            <label asp-for="SeatCount" class="form-label"></label>
-            <input asp-for="SeatCount" type="number" min="1" max="20" class="form-control" />
-        </div>
-        <div class="col-md-3">
-            <label asp-for="SortAlgorithm" class="form-label"></label>
-            <select asp-for="SortAlgorithm" asp-items="Html.GetEnumSelectList<SortingAlgorithmType>()" class="form-select"></select>
-        </div>
-        <div class="col-md-3">
-            <label asp-for="SortCriterion" class="form-label"></label>
-            <select asp-for="SortCriterion" asp-items="Html.GetEnumSelectList<SortCriterion>()" class="form-select"></select>
-        </div>
-        <div class="col-md-3 d-flex align-items-end">
-            <button type="submit" class="btn btn-primary w-100">Search Trips</button>
-        </div>
-    </form>
+    <div class="ro-search-panel">
+        <form asp-action="Search" method="get" class="row g-3 align-items-end">
+            <div asp-validation-summary="ModelOnly" class="text-danger small col-12 mb-0"></div>
+
+            <div class="col-lg-3 col-md-5">
+                <label asp-for="SourceStationId" class="form-label small fw-semibold text-muted"></label>
+                <select asp-for="SourceStationId" id="sourceSelect" class="form-select">
+                    @foreach (var s in Model.Stations)
+                    {
+                        <option value="@s.Id">@s.Name (@s.Code)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-1 col-md-2 text-center">
+                <button type="button" id="swapStationsBtn" class="btn btn-outline-secondary w-100" title="Swap Source and Destination">&#8644;</button>
+            </div>
+
+            <div class="col-lg-3 col-md-5">
+                <label asp-for="DestinationStationId" class="form-label small fw-semibold text-muted"></label>
+                <select asp-for="DestinationStationId" id="destSelect" class="form-select">
+                    @foreach (var s in Model.Stations)
+                    {
+                        <option value="@s.Id">@s.Name (@s.Code)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-3 col-md-6">
+                <label asp-for="TravelDate" class="form-label small fw-semibold text-muted"></label>
+                <input asp-for="TravelDate" type="date" class="form-control" value="@Model.TravelDate.ToString("yyyy-MM-dd")" />
+            </div>
+
+            <div class="col-lg-2 col-md-6">
+                <label asp-for="SeatCount" class="form-label small fw-semibold text-muted"></label>
+                <input asp-for="SeatCount" type="number" min="1" max="20" class="form-control" />
+            </div>
+
+            <div class="col-lg-3 col-md-4">
+                <label asp-for="SortAlgorithm" class="form-label small fw-semibold text-muted"></label>
+                <select asp-for="SortAlgorithm" asp-items="Html.GetEnumSelectList<SortingAlgorithmType>()" class="form-select form-select-sm"></select>
+            </div>
+
+            <div class="col-lg-3 col-md-4">
+                <label asp-for="SortCriterion" class="form-label small fw-semibold text-muted"></label>
+                <select asp-for="SortCriterion" asp-items="Html.GetEnumSelectList<SortCriterion>()" class="form-select form-select-sm"></select>
+            </div>
+
+            <div class="col-lg-3 col-md-4">
+                <div class="form-check form-switch mb-1">
+                    <input asp-for="IncludeTransfers" class="form-check-input" />
+                    <label asp-for="IncludeTransfers" class="form-check-label small fw-medium"></label>
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-md-12">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">Search Available Trains</button>
+            </div>
+        </form>
+
+        @if (cairo.HasValue && alex.HasValue && asyut.HasValue)
+        {
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-3 border-top small">
+                <span class="text-muted fw-semibold">Quick Routes:</span>
+                <a class="badge rounded-pill text-bg-light border text-decoration-none px-3 py-2"
+                   asp-action="Search" asp-route-SourceStationId="@cairo" asp-route-DestinationStationId="@alex"
+                   asp-route-TravelDate="@tomorrow" asp-route-SeatCount="1" asp-route-IncludeTransfers="true">
+                    Cairo &rarr; Alexandria (Direct)
+                </a>
+                <a class="badge rounded-pill text-bg-light border text-decoration-none px-3 py-2"
+                   asp-action="Search" asp-route-SourceStationId="@cairo" asp-route-DestinationStationId="@asyut"
+                   asp-route-TravelDate="@tomorrow" asp-route-SeatCount="1" asp-route-IncludeTransfers="true">
+                    Cairo &rarr; Asyut (Direct)
+                </a>
+                <a class="badge rounded-pill text-bg-warning text-dark text-decoration-none px-3 py-2"
+                   asp-action="Search" asp-route-SourceStationId="@alex" asp-route-DestinationStationId="@asyut"
+                   asp-route-TravelDate="@tomorrow" asp-route-SeatCount="1" asp-route-IncludeTransfers="true">
+                    Alexandria &rarr; Asyut (1-Transfer via Cairo)
+                </a>
+                <a class="badge rounded-pill text-bg-light border text-decoration-none px-3 py-2"
+                   asp-action="Search" asp-route-SourceStationId="@asyut" asp-route-DestinationStationId="@alex"
+                   asp-route-TravelDate="@tomorrow" asp-route-SeatCount="1" asp-route-IncludeTransfers="true">
+                    Asyut &rarr; Alexandria (1-Transfer)
+                </a>
+            </div>
+        }
+    </div>
 </div>
 
 @if (Model.Results is not null)
 {
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="mb-0">Available Trips (@Model.Results.Count)</h4>
+    var transferCount = Model.TransferResults?.Count ?? 0;
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="mb-0 fw-bold">Direct Trains (@Model.Results.Count)</h4>
+            @if (Model.IncludeTransfers)
+            {
+                <span class="small text-muted">Plus @transferCount connecting transfer option(s) below</span>
+            }
+        </div>
         @if (Model.AppliedAlgorithmName is not null)
         {
-            <span class="badge bg-info text-dark">
-                Sorted by @Model.AppliedAlgorithmName in @Model.SortElapsedMs ms
+            <span class="badge rounded-pill text-bg-dark px-3 py-2 ro-tabular">
+                Sorted with @Model.AppliedAlgorithmName in @Model.SortElapsedMs ms
             </span>
         }
     </div>
 
-    @if (!Model.Results.Any())
+    @if (!Model.Results.Any() && transferCount == 0)
     {
-        <div class="alert alert-warning">
-            No trips matched your selected route direction, date, and seat count. Try another date or station pair.
+        <div class="ro-card p-4 text-center mb-4">
+            <h5 class="fw-bold mb-1">No matching itineraries found</h5>
+            <p class="text-muted mb-0">Try another travel date, reduce seat count, or enable 1-Transfer Connections.</p>
         </div>
     }
-    else
+
+    @if (Model.Results.Any())
     {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-dark">
-                    <tr>
-                        <th>Train</th>
-                        <th>Route</th>
-                        <th>Departure</th>
-                        <th>Arrival</th>
-                        <th>Duration</th>
-                        <th>Distance</th>
-                        <th>Price / Seat</th>
-                        <th>Available</th>
-                        <th>Status</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                @foreach (var trip in Model.Results)
-                {
-                    var dur = TimeSpan.FromMinutes(trip.DurationMinutes);
-                    <tr>
-                        <td><strong>@trip.TrainNumber</strong><br /><small class="text-muted">@trip.TrainName</small></td>
-                        <td>@trip.SourceStationName → @trip.DestinationStationName</td>
-                        <td>@trip.DepartureTime.ToString("HH:mm")<br /><small class="text-muted">@trip.DepartureTime.ToString("MMM dd")</small></td>
-                        <td>@trip.ArrivalTime.ToString("HH:mm")<br /><small class="text-muted">@trip.ArrivalTime.ToString("MMM dd")</small></td>
-                        <td>@($"{(int)dur.TotalHours}h {dur.Minutes}m")</td>
-                        <td>@trip.JourneyDistanceKm.ToString("N1") km</td>
-                        <td class="fw-bold">@trip.TicketPrice.ToString("N2") EGP</td>
-                        <td><span class="badge bg-success">@trip.AvailableSeats</span></td>
-                        <td><span class="badge bg-secondary">@trip.Status</span></td>
-                        <td>
+        <div class="d-grid gap-3 mb-4">
+            @foreach (var trip in Model.Results)
+            {
+                var dur = TimeSpan.FromMinutes(trip.DurationMinutes);
+                var availBadge = trip.AvailableSeats >= 20 ? "bg-success" : (trip.AvailableSeats >= 5 ? "bg-warning text-dark" : "bg-danger");
+                <div class="ro-trip-card">
+                    <div class="row align-items-center g-3">
+                        <div class="col-lg-3 col-md-4">
+                            <span class="badge text-bg-primary mb-1">@trip.TrainNumber</span>
+                            <div class="fw-bold">@trip.TrainName</div>
+                            <div class="small text-muted">@trip.RouteName</div>
+                        </div>
+
+                        <div class="col-lg-5 col-md-8">
+                            <div class="row align-items-center text-center g-2">
+                                <div class="col-4 text-start">
+                                    <div class="fs-5 fw-bold ro-tabular">@trip.DepartureTime.ToString("HH:mm")</div>
+                                    <div class="small fw-semibold">@trip.SourceStationName</div>
+                                    <div class="small text-muted">@trip.DepartureTime.ToString("MMM dd")</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="small text-muted ro-tabular">@($"{(int)dur.TotalHours}h {dur.Minutes}m")</div>
+                                    <div class="ro-timeline-line"></div>
+                                    <div class="small text-muted ro-tabular">@trip.JourneyDistanceKm.ToString("N0") km • Direct</div>
+                                </div>
+                                <div class="col-4 text-end">
+                                    <div class="fs-5 fw-bold ro-tabular">@trip.ArrivalTime.ToString("HH:mm")</div>
+                                    <div class="small fw-semibold">@trip.DestinationStationName</div>
+                                    <div class="small text-muted">@trip.ArrivalTime.ToString("MMM dd")</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-2 col-md-6 text-lg-center">
+                            <div class="fs-5 fw-bold text-primary ro-tabular">@trip.TicketPrice.ToString("N2") EGP</div>
+                            <div class="small text-muted">per seat</div>
+                            <span class="badge @availBadge mt-1">@trip.AvailableSeats seats free</span>
+                        </div>
+
+                        <div class="col-lg-2 col-md-6 text-lg-end">
                             <a asp-controller="Booking" asp-action="SelectSeats"
                                asp-route-tripId="@trip.TrainTripId"
                                asp-route-sourceStationId="@trip.SourceStationId"
                                asp-route-destinationStationId="@trip.DestinationStationId"
                                asp-route-seatCount="@Model.SeatCount"
-                               class="btn btn-sm btn-primary">Select &amp; Book</a>
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+                               class="btn btn-primary w-100 fw-semibold">Select &amp; Book</a>
+                        </div>
+                    </div>
+                </div>
+            }
         </div>
     }
+
+    @if (Model.IncludeTransfers && Model.TransferResults is not null && Model.TransferResults.Any())
+    {
+        <div class="d-flex align-items-center gap-2 mb-3 mt-4">
+            <h4 class="mb-0 fw-bold">Connecting / 1-Transfer Journeys (@Model.TransferResults.Count)</h4>
+            <span class="badge text-bg-warning text-dark">Multi-Route Transfer</span>
+        </div>
+
+        <div class="d-grid gap-3 mb-4">
+            @foreach (var tj in Model.TransferResults)
+            {
+                var totalDur = TimeSpan.FromMinutes(tj.TotalDurationMinutes);
+                <div class="ro-trip-card border-warning-subtle">
+                    <div class="row align-items-center g-3">
+                        <div class="col-lg-3 col-md-4">
+                            <span class="badge text-bg-warning text-dark mb-1">1 Transfer at @tj.TransferStationCode</span>
+                            <div class="fw-bold">@tj.Leg1.TrainNumber &rarr; @tj.Leg2.TrainNumber</div>
+                            <div class="small text-muted">Layover: <strong>@tj.LayoverMinutes min</strong> at @tj.TransferStationName</div>
+                        </div>
+
+                        <div class="col-lg-5 col-md-8">
+                            <div class="row align-items-center text-center g-2 mb-2">
+                                <div class="col-4 text-start">
+                                    <div class="fs-5 fw-bold ro-tabular">@tj.Leg1.DepartureTime.ToString("HH:mm")</div>
+                                    <div class="small fw-semibold">@tj.Leg1.SourceStationName</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="small text-muted ro-tabular">@($"{(int)totalDur.TotalHours}h {totalDur.Minutes}m") total</div>
+                                    <div class="ro-timeline-line"></div>
+                                    <div class="small text-muted ro-tabular">@tj.TotalDistanceKm.ToString("N0") km</div>
+                                </div>
+                                <div class="col-4 text-end">
+                                    <div class="fs-5 fw-bold ro-tabular">@tj.Leg2.ArrivalTime.ToString("HH:mm")</div>
+                                    <div class="small fw-semibold">@tj.Leg2.DestinationStationName</div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between gap-2 small bg-light rounded p-2">
+                                <span><strong>Leg 1:</strong> @tj.Leg1.TrainNumber (@tj.Leg1.DepartureTime.ToString("HH:mm")&ndash;@tj.Leg1.ArrivalTime.ToString("HH:mm"))</span>
+                                <span><strong>Leg 2:</strong> @tj.Leg2.TrainNumber (@tj.Leg2.DepartureTime.ToString("HH:mm")&ndash;@tj.Leg2.ArrivalTime.ToString("HH:mm"))</span>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-2 col-md-6 text-lg-center">
+                            <div class="fs-5 fw-bold text-primary ro-tabular">@tj.TotalPrice.ToString("N2") EGP</div>
+                            <div class="small text-muted">combined / seat</div>
+                            <span class="badge bg-success mt-1">@tj.MinAvailableSeats seats min</span>
+                        </div>
+
+                        <div class="col-lg-2 col-md-6 text-lg-end">
+                            <a asp-controller="Booking" asp-action="SelectTransfer"
+                               asp-route-leg1TripId="@tj.Leg1.TrainTripId"
+                               asp-route-sourceStationId="@tj.Leg1.SourceStationId"
+                               asp-route-transferStationId="@tj.TransferStationId"
+                               asp-route-leg2TripId="@tj.Leg2.TrainTripId"
+                               asp-route-destinationStationId="@tj.Leg2.DestinationStationId"
+                               asp-route-seatCount="@Model.SeatCount"
+                               class="btn btn-outline-primary w-100 fw-semibold">Book Transfer</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+else
+{
+    <div class="row g-3 mt-1">
+        <div class="col-md-4">
+            <div class="ro-card p-3 h-100">
+                <h6 class="fw-bold text-primary mb-1">Segment-Aware Seat Allocation</h6>
+                <p class="small text-muted mb-0">Seats are reserved strictly per journey interval <code>[start, end)</code>, maximizing capacity with automatic first-K carriage assignment.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ro-card p-3 h-100">
+                <h6 class="fw-bold text-success mb-1">QR Boarding Passes &amp; Gate Check</h6>
+                <p class="small text-muted mb-0">Every ticket includes an offline-rendered ISO-18004 SVG QR code and cryptographic validation token for instant gate verification.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ro-card p-3 h-100">
+                <h6 class="fw-bold text-warning-emphasis mb-1">Flexible Partial Modifications</h6>
+                <p class="small text-muted mb-0">Cancel single seats, adjust passenger counts, or book multi-route hub transfers with automated payment &amp; refund tracking.</p>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const swapBtn = document.getElementById('swapStationsBtn');
+            const src = document.getElementById('sourceSelect');
+            const dst = document.getElementById('destSelect');
+            if (swapBtn && src && dst) {
+                swapBtn.addEventListener('click', function () {
+                    const tmp = src.value;
+                    src.value = dst.value;
+                    dst.value = tmp;
+                });
+            }
+        })();
+    </script>
 }

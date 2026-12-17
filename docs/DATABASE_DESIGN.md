@@ -26,7 +26,10 @@
 6. **Booking** (`Bookings`), **SeatReservation** (`SeatReservations`), & **Ticket** (`Tickets`)
    - `Booking`: `Id`, `BookingReference` (unique), `CustomerId` (FK to `ApplicationUser`), customer snapshots (`CustomerNameSnapshot`, `CustomerEmailSnapshot`, `CustomerPhoneSnapshot`), `TrainTripId`, `SourceStationId`, `DestinationStationId`, `SourceSequence`, `DestinationSequence`, `NumberOfSeats`, `TotalPrice` (`decimal(18,2)`), `Status`, `CreatedAt`, `UpdatedAt`, `CancelledAt`.
    - `SeatReservation`: `Id`, `BookingId`, `TrainTripId`, `SeatId`, `StartSequence`, `EndSequence`, `Status` (`Active`/`Released`). Index on `(TrainTripId, SeatId, Status)`.
-   - `Ticket`: `Id`, `TicketNumber` (unique), `BookingId`, `CustomerId`, `TrainTripId`, `SeatReservationId` (unique 1:1 with `SeatReservation`), `SeatId`, `SourceStationId`, `DestinationStationId`, `Price` (`decimal(18,2)`), `Status`, `IssuedAt`, `CancelledAt`.
+   - `Ticket`: `Id`, `TicketNumber` (unique), `ValidationToken` (unique, `nvarchar(64)`), `BookingId`, `CustomerId`, `TrainTripId`, `SeatReservationId` (unique 1:1 with `SeatReservation`), `SeatId`, `SourceStationId`, `DestinationStationId`, `Price` (`decimal(18,2)`), `Status`, `IssuedAt`, `CancelledAt`.
+7. **PaymentTransaction** (`PaymentTransactions`) & **NotificationLog** (`NotificationLogs`)
+   - `PaymentTransaction`: `Id`, `TransactionReference` (unique), `BookingId`, `CustomerId`, `Amount` (`decimal(18,2)`), `Currency`, `PaymentMethod`, `CardLast4`, `Status`, `TransactionType` (`Charge`/`AdditionalCharge`/`PartialRefund`/`FullRefund`), `ProviderReference`, `Notes`, `CreatedAt`.
+   - `NotificationLog`: `Id`, `BookingId` (nullable), `CustomerId`, `Recipient`, `Channel` (`Email`/`Sms`), `EventType`, `Subject`, `Message`, `Status`, `CreatedAt`.
 
 ## Delete & Historical Preservation Policy
 - All `Booking`, `SeatReservation`, and `Ticket` foreign keys use `DeleteBehavior.Restrict` to preserve historical records and avoid SQL Server multiple-cascade-path conflicts.

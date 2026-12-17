@@ -9,24 +9,35 @@
     var graph = ViewBag.NetworkGraph as NetworkGraphDto;
     var sim = ViewBag.Simulation as TripSimulationDto;
     var occupancy = ViewBag.Occupancy as List<OccupancySeatDto> ?? new List<OccupancySeatDto>();
+    var reservedCount = occupancy.Count(o => o.State == "Reserved");
+    var occPct = occupancy.Count > 0 ? Math.Round((double)reservedCount / occupancy.Count * 100, 1) : 0;
 }
 
-<h2 class="mb-3">Railway Visualization &amp; In-Memory Simulation</h2>
-<p class="text-muted">Read-only visualization and simulation. Never modifies live bookings or seat reservations.</p>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
 
-<div class="card mb-4">
-    <div class="card-header fw-bold">1. Railway Network Graph (Cytoscape.js)</div>
-    <div class="card-body">
-        <div id="cy" style="height: 360px; border: 1px solid #dee2e6; border-radius: 6px;"></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Railway Network &amp; In-Memory Simulation</h2>
+        <p class="text-muted small mb-0">Read-only visualization and segment occupancy inspection. Never alters live reservations.</p>
     </div>
 </div>
 
-<div class="card mb-4">
-    <div class="card-header fw-bold">2. Trip Schedule, Train Movement Simulation &amp; Segment Seat Occupancy</div>
-    <div class="card-body">
-        <form method="get" class="row g-2 mb-3 align-items-end">
+<div class="ro-card mb-4">
+    <div class="ro-card-header d-flex justify-content-between align-items-center">
+        <span>1. Railway Network Topology (Cytoscape.js)</span>
+        <button type="button" id="fitGraphBtn" class="btn btn-sm btn-outline-secondary">Reset / Fit Graph</button>
+    </div>
+    <div class="p-3">
+        <div id="cy" style="height: 360px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc;"></div>
+    </div>
+</div>
+
+<div class="ro-card mb-4">
+    <div class="ro-card-header">2. Trip Schedule, Live Simulator &amp; Segment Seat Occupancy</div>
+    <div class="p-4">
+        <form method="get" class="row g-2 mb-4 align-items-end">
             <div class="col-md-5">
-                <label class="form-label">Select Trip</label>
+                <label class="form-label small fw-semibold">Select Trip</label>
                 <select name="tripId" class="form-select">
                     @foreach (var t in trips)
                     {
@@ -35,57 +46,89 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label">Start Seq</label>
+                <label class="form-label small fw-semibold">Start Seq</label>
                 <input type="number" name="startSeq" value="@startSeq" min="1" class="form-control" />
             </div>
             <div class="col-md-2">
-                <label class="form-label">End Seq</label>
+                <label class="form-label small fw-semibold">End Seq</label>
                 <input type="number" name="endSeq" value="@endSeq" min="2" class="form-control" />
             </div>
             <div class="col-md-3">
-                <button type="submit" class="btn btn-primary w-100">Load Simulation &amp; Occupancy</button>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">Load Simulation</button>
             </div>
         </form>
 
         @if (sim is not null)
         {
-            <div class="mb-4 p-3 bg-light border rounded">
-                <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="mb-4 p-3 bg-light border rounded-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <strong>Train Movement Simulator: @sim.TrainNumber (@sim.RouteName)</strong>
-                    <button type="button" id="runSimBtn" class="btn btn-sm btn-success">Simulate Movement</button>
+                    <button type="button" id="runSimBtn" class="btn btn-sm btn-success fw-semibold">Simulate Movement</button>
                 </div>
                 <input type="range" id="simSlider" class="form-range" min="0" max="@((double)sim.TotalDistanceKm)" step="1" value="0" />
-                <div id="simStatus" class="small text-primary fw-semibold">At origin: @sim.Stops.FirstOrDefault()?.StationName (0 km)</div>
+                <div id="simStatus" class="small text-primary fw-semibold ro-tabular">At origin: @sim.Stops.FirstOrDefault()?.StationName (0 km)</div>
             </div>
 
-            <h6>Calculated Schedule</h6>
-            <table class="table table-sm table-bordered mb-4">
-                <thead><tr><th>Seq</th><th>Station</th><th>Arrival</th><th>Departure</th><th>Cumulative Distance</th></tr></thead>
-                <tbody>
-                @foreach (var s in sim.Stops)
-                {
-                    <tr>
-                        <td>@s.Sequence</td>
-                        <td>@s.StationName (@s.StationCode)</td>
-                        <td>@s.ArrivalTime.ToString("HH:mm")</td>
-                        <td>@(s.DepartureTime?.ToString("HH:mm") ?? "Final")</td>
-                        <td>@s.CumulativeDistanceKm.ToString("N1") km</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+            <h6 class="fw-bold">Calculated Schedule</h6>
+            <div class="table-responsive mb-4">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead><tr><th>Seq</th><th>Station</th><th>Arrival</th><th>Departure</th><th>Cumulative Distance</th></tr></thead>
+                    <tbody>
+                    @foreach (var s in sim.Stops)
+                    {
+                        <tr>
+                            <td class="ro-tabular">@s.Sequence</td>
+                            <td class="fw-semibold">@s.StationName <span class="text-muted">(@s.StationCode)</span></td>
+                            <td class="ro-tabular">@s.ArrivalTime.ToString("HH:mm")</td>
+                            <td class="ro-tabular">@(s.DepartureTime?.ToString("HH:mm") ?? "Final")</td>
+                            <td class="ro-tabular">@s.CumulativeDistanceKm.ToString("N1") km</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
         }
 
         @if (occupancy.Any())
         {
-            <h6>Seat Occupancy for Segment [@startSeq, @endSeq)</h6>
-            <div class="d-flex flex-wrap gap-1">
-                @foreach (var seat in occupancy)
-                {
-                    var cls = seat.State == "Reserved" ? "bg-danger text-white" : "bg-success text-white";
-                    <span class="badge @cls" title="Carriage @seat.CarriageNumber, Row @seat.RowNumber, Col @seat.ColumnNumber">C@seat.CarriageNumber-#@seat.SeatNumber</span>
-                }
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h6 class="fw-bold mb-0">Physical Seat Occupancy for Segment [@startSeq, @endSeq)</h6>
+                <span class="small ro-tabular"><strong>@reservedCount</strong> / @occupancy.Count reserved (<strong>@occPct%</strong>)</span>
             </div>
+            <div class="progress mb-3" style="height: 10px;">
+                <div class="progress-bar bg-danger" style="width: @occPct%"></div>
+            </div>
+
+            @foreach (var carriage in occupancy.GroupBy(o => o.CarriageNumber).OrderBy(g => g.Key))
+            {
+                <div class="ro-carriage mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold small">Carriage @carriage.Key</span>
+                        <span class="small text-muted">@carriage.Count(x => x.State == "Reserved") reserved / @carriage.Count() total</span>
+                    </div>
+                    @foreach (var row in carriage.GroupBy(x => x.RowNumber).OrderBy(r => r.Key))
+                    {
+                        var cols = row.OrderBy(c => c.ColumnNumber).ToList();
+                        <div class="ro-seat-row">
+                            <div class="ro-row-num">R@row.Key</div>
+                            @for (var idx = 0; idx < 4; idx++)
+                            {
+                                if (idx == 2) { <div class="ro-aisle">AISLE</div> }
+                                if (idx < cols.Count)
+                                {
+                                    var seat = cols[idx];
+                                    var cls = seat.State == "Reserved" ? "ro-seat-occupied" : "ro-seat-open";
+                                    <div class="ro-seat @cls" title="Carriage @seat.CarriageNumber, Seat #@seat.SeatNumber (@seat.State)">
+                                        #@seat.SeatNumber
+                                        <small>@seat.State</small>
+                                    </div>
+                                }
+                                else { <div></div> }
+                            }
+                        </div>
+                    }
+                </div>
+            }
         }
     </div>
 </div>
@@ -95,20 +138,24 @@
     <script>
         (function () {
             const graph = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(graph));
+            let cy = null;
             if (graph && graph.Nodes) {
                 const elements = [
-                    ...graph.Nodes.map(n => ({ data: { id: n.Id, label: `${n.Code}\n${n.Name}` } })),
-                    ...graph.Edges.map(e => ({ data: { id: e.Id, source: e.Source, target: e.Target, label: `${e.DistanceKm} km` } }))
+                    ...graph.Nodes.map(n => ({ data: { id: n.Id, code: n.Code, label: `${n.Code}\n${n.Name}` } })),
+                    ...graph.Edges.map(e => ({ data: { id: e.Id, source: e.Source, target: e.Target, label: `${e.RouteCode} (${e.DistanceKm} km)` } }))
                 ];
-                cytoscape({
+                cy = cytoscape({
                     container: document.getElementById('cy'),
                     elements: elements,
                     style: [
-                        { selector: 'node', style: { 'background-color': '#0d6efd', 'label': 'data(label)', 'color': '#212529', 'text-valign': 'bottom', 'font-size': '11px', 'text-wrap': 'wrap' } },
-                        { selector: 'edge', style: { 'width': 3, 'line-color': '#6c757d', 'target-arrow-color': '#6c757d', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'label': 'data(label)', 'font-size': '10px' } }
+                        { selector: 'node', style: { 'background-color': '#2563eb', 'label': 'data(label)', 'color': '#0f172a', 'text-valign': 'bottom', 'text-margin-y': 6, 'font-size': '11px', 'font-weight': 600, 'text-wrap': 'wrap', 'width': 28, 'height': 28 } },
+                        { selector: 'node.active-stop', style: { 'background-color': '#f59e0b', 'border-width': 4, 'border-color': '#0f172a', 'width': 36, 'height': 36 } },
+                        { selector: 'edge', style: { 'width': 2.5, 'line-color': '#94a3b8', 'target-arrow-color': '#64748b', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'label': 'data(label)', 'font-size': '9px', 'color': '#475569' } }
                     ],
-                    layout: { name: 'breadthfirst', directed: true, padding: 20 }
+                    layout: { name: 'breadthfirst', directed: true, padding: 28 }
                 });
+
+                document.getElementById('fitGraphBtn')?.addEventListener('click', () => cy.fit(undefined, 24));
             }
 
             const stops = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(sim?.Stops ?? new List<SimulationStopDto>()));
@@ -122,6 +169,10 @@
                         if (km >= s.CumulativeDistanceKm) current = s;
                     }
                     status.textContent = `Distance: ${km} km — Last/Current Station: ${current.StationName} (${current.StationCode})`;
+                    if (cy) {
+                        cy.nodes().removeClass('active-stop');
+                        cy.nodes(`[code = "${current.StationCode}"]`).addClass('active-stop');
+                    }
                 }
                 slider.addEventListener('input', e => updateLabel(parseFloat(e.target.value)));
                 btn.addEventListener('click', () => {
@@ -134,6 +185,7 @@
                         updateLabel(Math.round(km));
                     }, 80);
                 });
+                updateLabel(0);
             }
         })();
     </script>

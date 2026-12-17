@@ -3,24 +3,71 @@
     ViewData["Title"] = $"Booking {Model.BookingReference}";
 }
 
-<h2>Booking @Model.BookingReference</h2>
-<p><strong>Customer:</strong> @Model.CustomerNameSnapshot (@Model.CustomerEmailSnapshot | @Model.CustomerPhoneSnapshot)</p>
-<p><strong>Journey:</strong> @Model.TrainTrip.Train.TrainNumber | @Model.SourceStation.Name → @Model.DestinationStation.Name | <strong>Status:</strong> @Model.Status | <strong>Total:</strong> @Model.TotalPrice.ToString("N2") EGP</p>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
 
-<h5 class="mt-4">Tickets (@Model.Tickets.Count)</h5>
-<table class="table table-bordered">
-    <thead><tr><th>Ticket #</th><th>Carriage</th><th>Seat #</th><th>Price</th><th>Status</th></tr></thead>
-    <tbody>
-    @foreach (var t in Model.Tickets.OrderBy(x => x.Seat.SeatNumber))
-    {
-        <tr>
-            <td>@t.TicketNumber</td>
-            <td>Carriage @t.Seat.Carriage.CarriageNumber</td>
-            <td>Seat #@t.Seat.SeatNumber (Row @t.Seat.RowNumber, Col @t.Seat.ColumnNumber)</td>
-            <td>@t.Price.ToString("N2") EGP</td>
-            <td><span class="badge @(t.Status == TicketStatus.Active ? "bg-success" : "bg-secondary")">@t.Status</span></td>
-        </tr>
-    }
-    </tbody>
-</table>
-<a asp-action="Bookings" class="btn btn-secondary">Back to Bookings</a>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold mb-0 ro-tabular">Booking @Model.BookingReference</h2>
+        <p class="text-muted small mb-0">@Model.CustomerNameSnapshot (@Model.CustomerEmailSnapshot | @Model.CustomerPhoneSnapshot)</p>
+    </div>
+    <a asp-action="Bookings" class="btn btn-outline-secondary btn-sm">Back to Bookings</a>
+</div>
+
+<div class="ro-card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-4"><strong>Train:</strong> @Model.TrainTrip.Train.TrainNumber</div>
+        <div class="col-md-4"><strong>Segment:</strong> @Model.SourceStation.Name &rarr; @Model.DestinationStation.Name</div>
+        <div class="col-md-4 text-md-end">
+            <span class="badge @(Model.Status == BookingStatus.Confirmed ? "bg-success" : "bg-secondary") me-2">@Model.Status</span>
+            <strong class="ro-tabular">@Model.TotalPrice.ToString("N2") EGP</strong>
+        </div>
+    </div>
+</div>
+
+<div class="ro-card mb-4">
+    <div class="ro-card-header">Tickets (@Model.Tickets.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Ticket #</th><th>Validation Token</th><th>Carriage</th><th>Seat</th><th>Price</th><th>Status</th><th class="text-end">Gate Check</th></tr></thead>
+            <tbody>
+            @foreach (var t in Model.Tickets.OrderBy(x => x.Seat.SeatNumber))
+            {
+                <tr>
+                    <td class="ro-tabular fw-semibold">@t.TicketNumber</td>
+                    <td><code class="small">@t.ValidationToken</code></td>
+                    <td>Carriage @t.Seat.Carriage.CarriageNumber</td>
+                    <td>Seat #@t.Seat.SeatNumber (R@t.Seat.RowNumber, C@t.Seat.ColumnNumber)</td>
+                    <td class="ro-tabular">@t.Price.ToString("N2") EGP</td>
+                    <td><span class="badge @(t.Status == TicketStatus.Active ? "bg-success" : "bg-secondary")">@t.Status</span></td>
+                    <td class="text-end">
+                        <a asp-action="VerifyTicket" asp-route-code="@t.ValidationToken" class="btn btn-sm btn-outline-primary">Verify</a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="ro-card">
+    <div class="ro-card-header">Payment Transactions (@Model.PaymentTransactions.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Reference</th><th>Type</th><th>Method</th><th>Amount</th><th>Status</th><th>Notes</th><th>Date (UTC)</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.PaymentTransactions.OrderByDescending(x => x.CreatedAt))
+            {
+                <tr>
+                    <td class="ro-tabular"><code>@p.TransactionReference</code></td>
+                    <td>@p.TransactionType</td>
+                    <td>@p.PaymentMethod @(string.IsNullOrEmpty(p.CardLast4) ? "" : $"•••• {p.CardLast4}")</td>
+                    <td class="ro-tabular fw-semibold">@p.Amount.ToString("N2") @p.Currency</td>
+                    <td>@p.Status</td>
+                    <td class="small text-muted">@p.Notes</td>
+                    <td class="small text-muted ro-tabular">@p.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

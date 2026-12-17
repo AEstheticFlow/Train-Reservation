@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using RailOpt.Application.DTOs;
+using RailOpt.Application.Interfaces;
 using RailOpt.Application.Options;
 using RailOpt.Application.Services;
+using RailOpt.Application.Utilities;
 using RailOpt.Domain.Entities;
 using RailOpt.Domain.Enums;
 using RailOpt.Domain.Rules;
@@ -210,5 +213,129 @@ public class BookingIntegrationTests
         Assert.Equal(1, await verifyDb.Bookings.CountAsync(b => b.Status == BookingStatus.Confirmed));
         Assert.Equal(2, await verifyDb.SeatReservations.CountAsync(r => r.Status == ReservationStatus.Active));
         Assert.Equal(2, await verifyDb.Tickets.CountAsync(t => t.Status == TicketStatus.Active));
+    }
+
+    [Fact]
+    public void QrCodeSvgGenerator_ProducesDeterministicScannableSvg()
+    {
+        var payload = "RAILOPT|TKT-20261216-ABCDEF12|0123456789ABCDEF0123456789ABCDEF";
+        var svg1 = QrCodeSvgGenerator.GenerateSvg(payload, 180);
+        var svg2 = QrCodeSvgGenerator.GenerateSvg(payload, 180);
+
+        Assert.StartsWith("<svg ", svg1);
+        Assert.Contains("viewBox=\"0 0 ", svg1);
+        Assert.Contains("</svg>", svg1);
+        Assert.Equal(svg1, svg2);
+    }
+
+    [Fact]
+    public async Task PartialTicketCancellation_PaymentsNotifications_AndQrVerification_WorkEndToEnd()
+    {
+        var (tripId, stations, custA, _) = await SetupScenarioAsync(seatCapacity: 4);
+
+        await using var db = CreateContext();
+        var stubNotif = new RecordingNotificationService(db);
+        var bookingSvc = new BookingService(db, DefaultSettings, stubNotif);
+
+        var payment = new PaymentRequestDto(PaymentMethod.CreditCard, "Customer A", "4111111111111111", "12/30", "123", null);
+        var booking = await bookingSvc.ConfirmBookingAsync(custA, "Customer A", "a@test.com", "+20100000001", tripId, stations[0], stations[3], 2, payment);
+
+        var tickets = await db.Tickets.Where(t => t.BookingId == booking.Id).OrderBy(t => t.Id).ToListAsync();
+        Assert.Equal(2, tickets.Count);
+        Assert.All(tickets, t => Assert.False(string.IsNullOrWhiteSpace(t.ValidationToken)));
+        Assert.Equal(1, await db.PaymentTransactions.CountAsync(p => p.BookingId == booking.Id && p.TransactionType == PaymentTransactionType.Charge));
+        Assert.Equal(2, await db.NotificationLogs.CountAsync(n => n.BookingId == booking.Id)); // Email + SMS
+
+        // Verify valid QR payload
+        var verifyValid = await bookingSvc.VerifyTicketAsync($"RAILOPT|{tickets[0].TicketNumber}|{tickets[0].ValidationToken}");
+        Assert.True(verifyValid.IsFound);
+        Assert.True(verifyValid.IsValidForBoarding);
+
+        // Partial cancellation of 1 ticket
+        await bookingSvc.CancelTicketAsync(tickets[0].Id, custA);
+        var reloaded = await db.Bookings.Include(b => b.Tickets).Include(b => b.SeatReservations).FirstAsync(b => b.Id == booking.Id);
+        Assert.Equal(BookingStatus.Confirmed, reloaded.Status);
+        Assert.Equal(1, reloaded.NumberOfSeats);
+        Assert.Equal(1, reloaded.Tickets.Count(t => t.Status == TicketStatus.Active));
+        Assert.Equal(1, reloaded.SeatReservations.Count(r => r.Status == ReservationStatus.Active));
+        Assert.Equal(1, await db.PaymentTransactions.CountAsync(p => p.BookingId == booking.Id && p.TransactionType == PaymentTransactionType.PartialRefund));
+
+        // Verify cancelled ticket is denied boarding
+        var verifyCancelled = await bookingSvc.VerifyTicketAsync(tickets[0].ValidationToken);
+        Assert.True(verifyCancelled.IsFound);
+        Assert.False(verifyCancelled.IsValidForBoarding);
+
+        // Cancel remaining ticket -> auto-cancels booking with FullRefund
+        await bookingSvc.CancelTicketAsync(tickets[1].Id, custA);
+        var autoCancelled = await db.Bookings.FirstAsync(b => b.Id == booking.Id);
+        Assert.Equal(BookingStatus.Cancelled, autoCancelled.Status);
+        Assert.Equal(0, autoCancelled.NumberOfSeats);
+        Assert.Equal(1, await db.PaymentTransactions.CountAsync(p => p.BookingId == booking.Id && p.TransactionType == PaymentTransactionType.FullRefund));
+    }
+
+    [Fact]
+    public async Task SearchTransferJourneys_FindsValidLayoverConnections()
+    {
+        await using var db = CreateContext();
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.MigrateAsync();
+
+        var sA = new Station { Name = "Origin", Code = "ORG", City = "Origin", IsActive = true };
+        var sHub = new Station { Name = "Hub", Code = "HUB", City = "Hub", IsActive = true };
+        var sB = new Station { Name = "Dest", Code = "DST", City = "Dest", IsActive = true };
+        db.Stations.AddRange(sA, sHub, sB);
+        await db.SaveChangesAsync();
+
+        var r1 = new Route
+        {
+            Name = "Leg1", Code = "R1", IsActive = true,
+            RouteStations = new List<RouteStation>
+            {
+                new() { StationId = sA.Id, Sequence = 1, DistanceFromPreviousKm = 0, StopDurationMinutes = 0 },
+                new() { StationId = sHub.Id, Sequence = 2, DistanceFromPreviousKm = 100, StopDurationMinutes = 0 }
+            }
+        };
+        var r2 = new Route
+        {
+            Name = "Leg2", Code = "R2", IsActive = true,
+            RouteStations = new List<RouteStation>
+            {
+                new() { StationId = sHub.Id, Sequence = 1, DistanceFromPreviousKm = 0, StopDurationMinutes = 0 },
+                new() { StationId = sB.Id, Sequence = 2, DistanceFromPreviousKm = 120, StopDurationMinutes = 0 }
+            }
+        };
+        db.Routes.AddRange(r1, r2);
+
+        var t1 = new Train { TrainNumber = "TR-1", Name = "Train 1", IsActive = true, Carriages = new List<TrainCarriage> { new() { CarriageNumber = 1, Capacity = 4, Seats = SeatNumberingRules.GenerateSeatsForCarriage(0, 4, 1) } } };
+        var t2 = new Train { TrainNumber = "TR-2", Name = "Train 2", IsActive = true, Carriages = new List<TrainCarriage> { new() { CarriageNumber = 1, Capacity = 4, Seats = SeatNumberingRules.GenerateSeatsForCarriage(0, 4, 1) } } };
+        db.Trains.AddRange(t1, t2);
+        await db.SaveChangesAsync();
+
+        var day = DateTime.Today.AddDays(3);
+        var trip1 = new TrainTrip { TrainId = t1.Id, RouteId = r1.Id, DepartureDateTime = day.AddHours(8), BaseSpeedKmh = 100, Status = TripStatus.Scheduled, Schedules = ScheduleCalculator.CalculateSchedules(0, day.AddHours(8), 100, r1.RouteStations.ToList()) };
+        var trip2 = new TrainTrip { TrainId = t2.Id, RouteId = r2.Id, DepartureDateTime = day.AddHours(10), BaseSpeedKmh = 120, Status = TripStatus.Scheduled, Schedules = ScheduleCalculator.CalculateSchedules(0, day.AddHours(10), 120, r2.RouteStations.ToList()) };
+        db.TrainTrips.AddRange(trip1, trip2);
+        await db.SaveChangesAsync();
+
+        var search = new TripSearchService(db, DefaultSettings);
+        var transfers = await search.SearchTransferJourneysAsync(sA.Id, sB.Id, day, 2);
+
+        Assert.Single(transfers);
+        Assert.Equal(sHub.Id, transfers[0].TransferStationId);
+        Assert.Equal(60, transfers[0].LayoverMinutes);
+        Assert.Equal(110m, transfers[0].TotalPrice); // (100 + 120) * 0.50
+    }
+
+    private sealed class RecordingNotificationService : INotificationService
+    {
+        private readonly RailOptDbContext _db;
+        public RecordingNotificationService(RailOptDbContext db) => _db = db;
+
+        public async Task NotifyBookingEventAsync(int? bookingId, string customerId, string email, string phone, NotificationEventType eventType, string subject, string message, CancellationToken ct = default)
+        {
+            _db.NotificationLogs.Add(new NotificationLog { BookingId = bookingId, CustomerId = customerId, Recipient = email, Channel = NotificationChannel.Email, EventType = eventType, Subject = subject, Message = message, Status = NotificationStatus.Logged });
+            _db.NotificationLogs.Add(new NotificationLog { BookingId = bookingId, CustomerId = customerId, Recipient = phone, Channel = NotificationChannel.Sms, EventType = eventType, Subject = subject, Message = message, Status = NotificationStatus.Logged });
+            await _db.SaveChangesAsync(ct);
+        }
     }
 }

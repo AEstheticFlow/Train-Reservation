@@ -1,53 +1,98 @@
+@using RailOpt.Domain.Entities
+@using RailOpt.Domain.Enums
 @{
     ViewData["Title"] = "Admin Dashboard";
+    var recentBookings = ViewBag.RecentBookings as List<Booking> ?? new List<Booking>();
+    var grossCharges = (decimal)(ViewBag.GrossCharges ?? 0m);
+    var totalRefunds = (decimal)(ViewBag.TotalRefunds ?? 0m);
 }
 
-<h2 class="mb-4">Admin Dashboard</h2>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Operations &amp; Analytics Command Center</h2>
+        <p class="text-muted small mb-0">Monitor railway capacity, revenue ledger, gate tickets, and algorithm performance.</p>
+    </div>
+    <form asp-area="Admin" asp-controller="Management" asp-action="VerifyTicket" method="get" class="d-flex gap-2">
+        <input type="text" name="code" class="form-control form-control-sm" style="min-width:240px;" placeholder="Quick gate verify: TKT-... or token" />
+        <button type="submit" class="btn btn-sm btn-primary fw-semibold">Verify Ticket</button>
+    </form>
+</div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card text-bg-primary h-100"><div class="card-body"><h6>Stations</h6><h3>@ViewBag.StationCount</h3></div></div>
+    <div class="col-md-3 col-6">
+        <div class="ro-kpi">
+            <div class="ro-kpi-label">Stations / Routes</div>
+            <div class="ro-kpi-value ro-tabular">@ViewBag.StationCount <span class="fs-6 text-muted fw-normal">/ @ViewBag.RouteCount</span></div>
+        </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-bg-info h-100"><div class="card-body"><h6>Routes</h6><h3>@ViewBag.RouteCount</h3></div></div>
+    <div class="col-md-3 col-6">
+        <div class="ro-kpi ro-kpi-indigo">
+            <div class="ro-kpi-label">Trains / Trips</div>
+            <div class="ro-kpi-value ro-tabular">@ViewBag.TrainCount <span class="fs-6 text-muted fw-normal">/ @ViewBag.TripCount</span></div>
+        </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-bg-dark h-100"><div class="card-body"><h6>Trains</h6><h3>@ViewBag.TrainCount</h3></div></div>
+    <div class="col-md-3 col-6">
+        <div class="ro-kpi ro-kpi-emerald">
+            <div class="ro-kpi-label">Confirmed Bookings / Tickets</div>
+            <div class="ro-kpi-value ro-tabular">@ViewBag.ConfirmedBookingCount <span class="fs-6 text-muted fw-normal">/ @ViewBag.ActiveTicketCount</span></div>
+        </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-bg-secondary h-100"><div class="card-body"><h6>Trips</h6><h3>@ViewBag.TripCount</h3></div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-bg-success h-100"><div class="card-body"><h6>Confirmed Bookings</h6><h3>@ViewBag.ConfirmedBookingCount</h3></div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-bg-warning h-100"><div class="card-body"><h6>Active Tickets</h6><h3>@ViewBag.ActiveTicketCount</h3></div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card border-success h-100"><div class="card-body"><h6>Confirmed Revenue</h6><h3>@(((decimal)ViewBag.TotalRevenue).ToString("N2")) EGP</h3></div></div>
+    <div class="col-md-3 col-6">
+        <div class="ro-kpi ro-kpi-amber">
+            <div class="ro-kpi-label">Active Booking Revenue</div>
+            <div class="ro-kpi-value ro-tabular fs-4">@(((decimal)ViewBag.TotalRevenue).ToString("N2")) EGP</div>
+            <div class="small text-muted ro-tabular">Charges: @grossCharges.ToString("N0") &bull; Refunds: @totalRefunds.ToString("N0")</div>
+        </div>
     </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header fw-bold">Railway Infrastructure</div>
-            <div class="list-group list-group-flush">
-                <a asp-area="Admin" asp-controller="Stations" asp-action="Index" class="list-group-item list-group-item-action">Manage Stations</a>
-                <a asp-area="Admin" asp-controller="Routes" asp-action="Index" class="list-group-item list-group-item-action">Manage Routes & Ordered Stations</a>
-                <a asp-area="Admin" asp-controller="Trains" asp-action="Index" class="list-group-item list-group-item-action">Manage Trains, Carriages & Global Seats</a>
-                <a asp-area="Admin" asp-controller="Trips" asp-action="Index" class="list-group-item list-group-item-action">Manage Trips & Schedules</a>
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="ro-card h-100">
+            <div class="ro-card-header d-flex justify-content-between align-items-center">
+                <span>Recent Bookings</span>
+                <a asp-area="Admin" asp-controller="Management" asp-action="Bookings" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Reference</th><th>Passenger</th><th>Segment</th><th>Seats</th><th>Total</th><th>Status</th></tr></thead>
+                    <tbody>
+                    @foreach (var b in recentBookings)
+                    {
+                        <tr>
+                            <td class="ro-tabular">
+                                <a asp-area="Admin" asp-controller="Management" asp-action="BookingDetails" asp-route-id="@b.Id" class="fw-semibold text-decoration-none">@b.BookingReference</a>
+                            </td>
+                            <td>@b.CustomerNameSnapshot</td>
+                            <td>@b.SourceStation.Code &rarr; @b.DestinationStation.Code <span class="small text-muted">(@b.TrainTrip.Train.TrainNumber)</span></td>
+                            <td class="ro-tabular">@b.NumberOfSeats</td>
+                            <td class="ro-tabular">@b.TotalPrice.ToString("N2") EGP</td>
+                            <td><span class="badge @(b.Status == BookingStatus.Confirmed ? "bg-success" : "bg-secondary")">@b.Status</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header fw-bold">Operations & Academic Analysis</div>
+
+    <div class="col-lg-4">
+        <div class="ro-card h-100">
+            <div class="ro-card-header">System Modules</div>
             <div class="list-group list-group-flush">
-                <a asp-area="Admin" asp-controller="Management" asp-action="Customers" class="list-group-item list-group-item-action">Customer Directory & History</a>
-                <a asp-area="Admin" asp-controller="Management" asp-action="Bookings" class="list-group-item list-group-item-action">Booking & Ticket Oversight</a>
-                <a asp-area="Admin" asp-controller="Analysis" asp-action="Index" class="list-group-item list-group-item-action">Algorithm Analysis & Benchmarking Dashboard</a>
-                <a asp-area="Admin" asp-controller="Visualization" asp-action="Index" class="list-group-item list-group-item-action">Railway Visualization & Simulation</a>
+                <a asp-area="Admin" asp-controller="Stations" asp-action="Index" class="list-group-item list-group-item-action">Manage Stations</a>
+                <a asp-area="Admin" asp-controller="Routes" asp-action="Index" class="list-group-item list-group-item-action">Manage Routes &amp; Ordered Stations</a>
+                <a asp-area="Admin" asp-controller="Trains" asp-action="Index" class="list-group-item list-group-item-action">Manage Trains, Carriages &amp; Global Seats</a>
+                <a asp-area="Admin" asp-controller="Trips" asp-action="Index" class="list-group-item list-group-item-action">Manage Trips &amp; Schedules</a>
+                <a asp-area="Admin" asp-controller="Management" asp-action="VerifyTicket" class="list-group-item list-group-item-action fw-semibold text-primary">QR Gate Ticket Scanner</a>
+                <a asp-area="Admin" asp-controller="Management" asp-action="Notifications" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <span>Email &amp; SMS Notification Log</span>
+                    <span class="badge bg-secondary rounded-pill">@ViewBag.NotificationCount</span>
+                </a>
+                <a asp-area="Admin" asp-controller="Analysis" asp-action="Index" class="list-group-item list-group-item-action">Algorithm Analysis &amp; Benchmarking</a>
+                <a asp-area="Admin" asp-controller="Visualization" asp-action="Index" class="list-group-item list-group-item-action">Railway Network &amp; Train Simulator</a>
             </div>
         </div>
     </div>

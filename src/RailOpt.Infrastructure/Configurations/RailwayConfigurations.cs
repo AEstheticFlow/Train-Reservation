@@ -202,10 +202,12 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
     public void Configure(EntityTypeBuilder<Ticket> builder)
     {
         builder.Property(t => t.TicketNumber).HasMaxLength(40).IsRequired();
+        builder.Property(t => t.ValidationToken).HasMaxLength(64).IsRequired();
         builder.Property(t => t.CustomerId).HasMaxLength(450).IsRequired();
         builder.Property(t => t.Price).HasPrecision(18, 2);
 
         builder.HasIndex(t => t.TicketNumber).IsUnique();
+        builder.HasIndex(t => t.ValidationToken).IsUnique();
         builder.HasIndex(t => t.BookingId);
         builder.HasIndex(t => t.CustomerId);
         builder.HasIndex(t => t.SeatReservationId).IsUnique();
@@ -243,6 +245,60 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.HasOne(t => t.DestinationStation)
             .WithMany()
             .HasForeignKey(t => t.DestinationStationId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class PaymentTransactionConfiguration : IEntityTypeConfiguration<PaymentTransaction>
+{
+    public void Configure(EntityTypeBuilder<PaymentTransaction> builder)
+    {
+        builder.Property(p => p.TransactionReference).HasMaxLength(40).IsRequired();
+        builder.Property(p => p.CustomerId).HasMaxLength(450).IsRequired();
+        builder.Property(p => p.Amount).HasPrecision(18, 2);
+        builder.Property(p => p.Currency).HasMaxLength(10).IsRequired();
+        builder.Property(p => p.CardLast4).HasMaxLength(10);
+        builder.Property(p => p.ProviderReference).HasMaxLength(80).IsRequired();
+        builder.Property(p => p.Notes).HasMaxLength(500);
+
+        builder.HasIndex(p => p.TransactionReference).IsUnique();
+        builder.HasIndex(p => p.BookingId);
+        builder.HasIndex(p => p.CustomerId);
+        builder.HasIndex(p => p.CreatedAt);
+
+        builder.HasOne(p => p.Booking)
+            .WithMany(b => b.PaymentTransactions)
+            .HasForeignKey(p => p.BookingId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(p => p.CustomerId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class NotificationLogConfiguration : IEntityTypeConfiguration<NotificationLog>
+{
+    public void Configure(EntityTypeBuilder<NotificationLog> builder)
+    {
+        builder.Property(n => n.CustomerId).HasMaxLength(450).IsRequired();
+        builder.Property(n => n.Recipient).HasMaxLength(256).IsRequired();
+        builder.Property(n => n.Subject).HasMaxLength(200).IsRequired();
+        builder.Property(n => n.Message).HasMaxLength(2000).IsRequired();
+
+        builder.HasIndex(n => n.CustomerId);
+        builder.HasIndex(n => n.BookingId);
+        builder.HasIndex(n => n.CreatedAt);
+
+        builder.HasOne(n => n.Booking)
+            .WithMany()
+            .HasForeignKey(n => n.BookingId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(n => n.CustomerId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

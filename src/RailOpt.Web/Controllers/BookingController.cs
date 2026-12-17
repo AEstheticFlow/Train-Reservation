@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using RailOpt.Application.DTOs;
 using RailOpt.Application.Services;
+using RailOpt.Application.Utilities;
 using RailOpt.Domain.Enums;
 using RailOpt.Domain.Rules;
 using RailOpt.Infrastructure.Data;
@@ -46,13 +48,26 @@ public class BookingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Confirm(int tripId, int sourceStationId, int destinationStationId, int seatCount)
+    public async Task<IActionResult> Confirm(
+        int tripId,
+        int sourceStationId,
+        int destinationStationId,
+        int seatCount,
+        CheckoutPaymentInputModel paymentInput)
     {
         var user = await _userManager.GetUserAsync(User);
         if (user is null) return Challenge();
 
         try
         {
+            var payment = new PaymentRequestDto(
+                paymentInput.PaymentMethod,
+                string.IsNullOrWhiteSpace(paymentInput.CardHolderName) ? user.FullName : paymentInput.CardHolderName,
+                paymentInput.CardNumber,
+                paymentInput.Expiry,
+                paymentInput.Cvv,
+                paymentInput.WalletPhone);
+
             var booking = await _bookingService.ConfirmBookingAsync(
                 user.Id,
                 user.FullName,
@@ -61,15 +76,93 @@ public class BookingController : Controller
                 tripId,
                 sourceStationId,
                 destinationStationId,
-                seatCount);
+                seatCount,
+                payment);
 
-            TempData["SuccessMessage"] = $"Booking {booking.BookingReference} confirmed! {booking.NumberOfSeats} ticket(s) issued.";
+            TempData["SuccessMessage"] = $"Booking {booking.BookingReference} confirmed! {booking.NumberOfSeats} ticket(s) issued & receipt logged.";
             return RedirectToAction(nameof(Details), new { id = booking.Id });
         }
         catch (DomainException ex)
         {
             TempData["ErrorMessage"] = ex.Message;
             return RedirectToAction(nameof(SelectSeats), new { tripId, sourceStationId, destinationStationId, seatCount });
+        }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> SelectTransfer(
+        int leg1TripId,
+        int sourceStationId,
+        int transferStationId,
+        int leg2TripId,
+        int destinationStationId,
+        int seatCount)
+    {
+        try
+        {
+            var proposal = await _bookingService.GetProposedTransferAllocationAsync(
+                leg1TripId, sourceStationId, transferStationId, leg2TripId, destinationStationId, seatCount);
+            return View(proposal);
+        }
+        catch (DomainException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction("Index", "Home");
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmTransfer(
+        int leg1TripId,
+        int sourceStationId,
+        int transferStationId,
+        int leg2TripId,
+        int destinationStationId,
+        int seatCount,
+        CheckoutPaymentInputModel paymentInput)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+
+        try
+        {
+            var payment = new PaymentRequestDto(
+                paymentInput.PaymentMethod,
+                string.IsNullOrWhiteSpace(paymentInput.CardHolderName) ? user.FullName : paymentInput.CardHolderName,
+                paymentInput.CardNumber,
+                paymentInput.Expiry,
+                paymentInput.Cvv,
+                paymentInput.WalletPhone);
+
+            var (leg1Booking, leg2Booking) = await _bookingService.ConfirmTransferBookingAsync(
+                user.Id,
+                user.FullName,
+                user.Email ?? string.Empty,
+                user.PhoneNumber ?? string.Empty,
+                leg1TripId,
+                sourceStationId,
+                transferStationId,
+                leg2TripId,
+                destinationStationId,
+                seatCount,
+                payment);
+
+            TempData["SuccessMessage"] = $"Connecting journey confirmed! Leg 1 ({leg1Booking.BookingReference}) & Leg 2 ({leg2Booking.BookingReference}) issued.";
+            return RedirectToAction(nameof(Dashboard));
+        }
+        catch (DomainException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(SelectTransfer), new
+            {
+                leg1TripId,
+                sourceStationId,
+                transferStationId,
+                leg2TripId,
+                destinationStationId,
+                seatCount
+            });
         }
     }
 
@@ -87,8 +180,27 @@ public class BookingController : Controller
             .OrderByDescending(b => b.CreatedAt)
             .ToListAsync();
 
+        var notifications = await _db.NotificationLogs
+            .Where(n => n.CustomerId == customerId)
+            .OrderByDescending(n => n.CreatedAt)
+            .Take(25)
+            .ToListAsync();
+
+        var transactions = await _db.PaymentTransactions
+            .Where(p => p.CustomerId == customerId)
+            .ToListAsync();
+
         var now = DateTime.Now;
-        var vm = new CustomerDashboardViewModel();
+        var vm = new CustomerDashboardViewModel
+        {
+            Notifications = notifications,
+            TotalConfirmedSpend = transactions
+                .Where(p => p.TransactionType == PaymentTransactionType.Charge || p.TransactionType == PaymentTransactionType.AdditionalCharge)
+                .Sum(p => p.Amount),
+            TotalRefunded = transactions
+                .Where(p => p.TransactionType == PaymentTransactionType.PartialRefund || p.TransactionType == PaymentTransactionType.FullRefund)
+                .Sum(p => p.Amount)
+        };
 
         foreach (var b in bookings)
         {
@@ -118,6 +230,7 @@ public class BookingController : Controller
             .Include(b => b.SourceStation)
             .Include(b => b.DestinationStation)
             .Include(b => b.Tickets).ThenInclude(t => t.Seat).ThenInclude(s => s.Carriage)
+            .Include(b => b.PaymentTransactions)
             .FirstOrDefaultAsync(b => b.Id == id && b.CustomerId == customerId);
 
         return booking is null ? NotFound() : View(booking);
@@ -136,7 +249,28 @@ public class BookingController : Controller
             .Include(t => t.Seat).ThenInclude(s => s.Carriage)
             .FirstOrDefaultAsync(t => t.Id == id && t.CustomerId == customerId);
 
-        return ticket is null ? NotFound() : View(ticket);
+        if (ticket is null) return NotFound();
+
+        var qrPayload = $"RAILOPT|{ticket.TicketNumber}|{ticket.ValidationToken}";
+        ViewBag.QrSvg = QrCodeSvgGenerator.GenerateSvg(qrPayload, 180);
+        ViewBag.QrPayload = qrPayload;
+        return View(ticket);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelTicket(int id, int bookingId)
+    {
+        try
+        {
+            await _bookingService.CancelTicketAsync(id, CurrentUserId);
+            TempData["SuccessMessage"] = "Selected ticket cancelled, seat released, and partial refund issued.";
+        }
+        catch (DomainException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Details), new { id = bookingId });
     }
 
     [HttpGet]
@@ -208,7 +342,7 @@ public class BookingController : Controller
         try
         {
             await _bookingService.CancelBookingAsync(id, CurrentUserId);
-            TempData["SuccessMessage"] = "Booking cancelled and seats released.";
+            TempData["SuccessMessage"] = "Booking cancelled, seats released, and full refund issued.";
         }
         catch (DomainException ex)
         {

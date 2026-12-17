@@ -4,82 +4,182 @@
     ViewData["Title"] = "My Bookings";
 }
 
-<h2 class="mb-4">My Bookings &amp; Trips</h2>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">My Journeys &amp; Inbox</h2>
+        <p class="text-muted small mb-0">Manage active bookings, download QR boarding passes, and review email/SMS alerts.</p>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary fw-semibold">+ Book New Trip</a>
+</div>
 
-<h4>Upcoming Trips (@Model.UpcomingBookings.Count)</h4>
-@if (!Model.UpcomingBookings.Any())
-{
-    <p class="text-muted">No upcoming trips. <a asp-controller="Home" asp-action="Index">Search for a train</a>.</p>
-}
-else
-{
-    <table class="table table-striped mb-4">
-        <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Seats</th><th>Total</th><th>Actions</th></tr></thead>
-        <tbody>
-        @foreach (var b in Model.UpcomingBookings)
-        {
-            <tr>
-                <td><strong>@b.BookingReference</strong></td>
-                <td>@b.TrainTrip.Train.TrainNumber (@b.TrainTrip.Train.Name)</td>
-                <td>@b.SourceStation.Name → @b.DestinationStation.Name</td>
-                <td>@b.NumberOfSeats</td>
-                <td>@b.TotalPrice.ToString("N2") EGP</td>
-                <td class="d-flex gap-1">
-                    <a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-primary">Tickets &amp; Details</a>
-                    <a asp-action="Modify" asp-route-id="@b.Id" class="btn btn-sm btn-outline-secondary">Modify Seats</a>
-                    <a asp-action="Cancel" asp-route-id="@b.Id" class="btn btn-sm btn-outline-danger">Cancel</a>
-                </td>
-            </tr>
-        }
-        </tbody>
-    </table>
-}
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="ro-kpi">
+            <div class="ro-kpi-label">Upcoming Trips</div>
+            <div class="ro-kpi-value ro-tabular">@Model.UpcomingBookings.Count</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="ro-kpi ro-kpi-emerald">
+            <div class="ro-kpi-label">Total Charged</div>
+            <div class="ro-kpi-value ro-tabular fs-4">@Model.TotalConfirmedSpend.ToString("N2") EGP</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="ro-kpi ro-kpi-amber">
+            <div class="ro-kpi-label">Total Refunded</div>
+            <div class="ro-kpi-value ro-tabular fs-4">@Model.TotalRefunded.ToString("N2") EGP</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="ro-kpi ro-kpi-indigo">
+            <div class="ro-kpi-label">Notifications</div>
+            <div class="ro-kpi-value ro-tabular">@Model.Notifications.Count</div>
+        </div>
+    </div>
+</div>
 
-<h4>Previous Trips (@Model.PreviousBookings.Count)</h4>
-@if (!Model.PreviousBookings.Any())
-{
-    <p class="text-muted">No previous trips.</p>
-}
-else
-{
-    <table class="table table-sm mb-4">
-        <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Seats</th><th>Total</th><th></th></tr></thead>
-        <tbody>
-        @foreach (var b in Model.PreviousBookings)
-        {
-            <tr>
-                <td>@b.BookingReference</td>
-                <td>@b.TrainTrip.Train.TrainNumber</td>
-                <td>@b.SourceStation.Name → @b.DestinationStation.Name</td>
-                <td>@b.NumberOfSeats</td>
-                <td>@b.TotalPrice.ToString("N2") EGP</td>
-                <td><a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-info">View</a></td>
-            </tr>
-        }
-        </tbody>
-    </table>
-}
+<ul class="nav nav-tabs mb-3" id="dashTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#upcomingTab" type="button">
+            Upcoming (@Model.UpcomingBookings.Count)
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#previousTab" type="button">
+            Previous (@Model.PreviousBookings.Count)
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#cancelledTab" type="button">
+            Cancelled (@Model.CancelledBookings.Count)
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#notificationsTab" type="button">
+            Email &amp; SMS Inbox (@Model.Notifications.Count)
+        </button>
+    </li>
+</ul>
 
-<h4>Cancelled Bookings (@Model.CancelledBookings.Count)</h4>
-@if (!Model.CancelledBookings.Any())
-{
-    <p class="text-muted">No cancelled bookings.</p>
-}
-else
-{
-    <table class="table table-sm text-muted">
-        <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Cancelled At</th><th></th></tr></thead>
-        <tbody>
-        @foreach (var b in Model.CancelledBookings)
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="upcomingTab">
+        @if (!Model.UpcomingBookings.Any())
         {
-            <tr>
-                <td>@b.BookingReference</td>
-                <td>@b.TrainTrip.Train.TrainNumber</td>
-                <td>@b.SourceStation.Name → @b.DestinationStation.Name</td>
-                <td>@b.CancelledAt?.ToString("yyyy-MM-dd HH:mm")</td>
-                <td><a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-secondary">History</a></td>
-            </tr>
+            <div class="ro-card p-4 text-center text-muted">
+                No upcoming trips. <a asp-controller="Home" asp-action="Index">Search for a train</a>.
+            </div>
         }
-        </tbody>
-    </table>
-}
+        else
+        {
+            <div class="ro-card table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Departure</th><th>Seats</th><th>Total</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                    @foreach (var b in Model.UpcomingBookings)
+                    {
+                        var dep = b.TrainTrip.Schedules.FirstOrDefault(s => s.StationId == b.SourceStationId)?.DepartureDateTime ?? b.TrainTrip.DepartureDateTime;
+                        <tr>
+                            <td class="ro-tabular"><strong>@b.BookingReference</strong></td>
+                            <td>@b.TrainTrip.Train.TrainNumber <span class="small text-muted">(@b.TrainTrip.Train.Name)</span></td>
+                            <td>@b.SourceStation.Name &rarr; @b.DestinationStation.Name</td>
+                            <td class="ro-tabular">@dep.ToString("MMM dd, HH:mm")</td>
+                            <td class="ro-tabular">@b.NumberOfSeats</td>
+                            <td class="ro-tabular fw-semibold">@b.TotalPrice.ToString("N2") EGP</td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-primary">Tickets &amp; Details</a>
+                                    <a asp-action="Modify" asp-route-id="@b.Id" class="btn btn-sm btn-outline-secondary">Modify</a>
+                                    <a asp-action="Cancel" asp-route-id="@b.Id" class="btn btn-sm btn-outline-danger">Cancel</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="tab-pane fade" id="previousTab">
+        @if (!Model.PreviousBookings.Any())
+        {
+            <div class="ro-card p-4 text-center text-muted">No previous trips yet.</div>
+        }
+        else
+        {
+            <div class="ro-card table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Seats</th><th>Total</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var b in Model.PreviousBookings)
+                    {
+                        <tr>
+                            <td class="ro-tabular">@b.BookingReference</td>
+                            <td>@b.TrainTrip.Train.TrainNumber</td>
+                            <td>@b.SourceStation.Name &rarr; @b.DestinationStation.Name</td>
+                            <td>@b.NumberOfSeats</td>
+                            <td class="ro-tabular">@b.TotalPrice.ToString("N2") EGP</td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary">View</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="tab-pane fade" id="cancelledTab">
+        @if (!Model.CancelledBookings.Any())
+        {
+            <div class="ro-card p-4 text-center text-muted">No cancelled bookings.</div>
+        }
+        else
+        {
+            <div class="ro-card table-responsive">
+                <table class="table table-hover align-middle text-muted mb-0">
+                    <thead><tr><th>Reference</th><th>Train</th><th>Route</th><th>Cancelled At</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var b in Model.CancelledBookings)
+                    {
+                        <tr>
+                            <td class="ro-tabular">@b.BookingReference</td>
+                            <td>@b.TrainTrip.Train.TrainNumber</td>
+                            <td>@b.SourceStation.Name &rarr; @b.DestinationStation.Name</td>
+                            <td class="ro-tabular">@b.CancelledAt?.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-secondary">History</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="tab-pane fade" id="notificationsTab">
+        @if (!Model.Notifications.Any())
+        {
+            <div class="ro-card p-4 text-center text-muted">No Email or SMS notifications logged yet.</div>
+        }
+        else
+        {
+            <div class="d-grid gap-2">
+                @foreach (var n in Model.Notifications)
+                {
+                    <div class="ro-card p-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                            <div>
+                                <span class="badge @(n.Channel == NotificationChannel.Email ? "bg-primary" : "bg-info text-dark") me-1">@n.Channel</span>
+                                <span class="badge bg-light text-dark border me-1">@n.EventType</span>
+                                <strong>@n.Subject</strong>
+                            </div>
+                            <span class="small text-muted ro-tabular">@n.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC &bull; @n.Status</span>
+                        </div>
+                        <div class="small text-muted">To: <code>@n.Recipient</code></div>
+                        <p class="mb-0 small mt-1">@n.Message</p>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

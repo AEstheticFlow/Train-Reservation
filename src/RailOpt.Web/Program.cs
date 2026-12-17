@@ -5,6 +5,7 @@ using RailOpt.Application.Options;
 using RailOpt.Infrastructure.Data;
 using RailOpt.Infrastructure.Identity;
 using RailOpt.Infrastructure.Seeders;
+using RailOpt.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,11 +13,13 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
 builder.Services.Configure<RailOptSettings>(builder.Configuration.GetSection(RailOptSettings.SectionName));
+builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection(SmtpSettings.SectionName));
 
 builder.Services.AddDbContext<RailOptDbContext>(options =>
     options.UseSqlServer(connectionString));
 
 builder.Services.AddScoped<IRailOptDbContext>(sp => sp.GetRequiredService<RailOptDbContext>());
+builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<RailOpt.Application.Services.RailwayAdminService>();
 builder.Services.AddScoped<RailOpt.Application.Services.TripSearchService>();
 builder.Services.AddScoped<RailOpt.Application.Services.BookingService>();

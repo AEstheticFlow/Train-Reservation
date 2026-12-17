@@ -17,6 +17,8 @@ public interface IRailOptDbContext
     DbSet<Booking> Bookings { get; }
     DbSet<SeatReservation> SeatReservations { get; }
     DbSet<Ticket> Tickets { get; }
+    DbSet<PaymentTransaction> PaymentTransactions { get; }
+    DbSet<NotificationLog> NotificationLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);

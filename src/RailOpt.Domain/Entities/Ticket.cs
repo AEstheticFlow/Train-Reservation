@@ -6,6 +6,7 @@ public class Ticket
 {
     public int Id { get; set; }
     public string TicketNumber { get; set; } = string.Empty;
+    public string ValidationToken { get; set; } = string.Empty;
     public int BookingId { get; set; }
     public string CustomerId { get; set; } = string.Empty;
     public int TrainTripId { get; set; }
