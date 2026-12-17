@@ -28,3 +28,6 @@ logs/
 # OS files
 Thumbs.db
 .DS_Store
+
+# Generated bulk datasets
+data/*.csv

@@ -114,12 +114,11 @@ public class RailwayAdminService
     {
         var route = await _db.Routes
             .Include(r => r.RouteStations)
-            .Include(r => r.TrainTrips)
-            .ThenInclude(t => t.Bookings)
             .FirstOrDefaultAsync(r => r.Id == id, ct)
             ?? throw new DomainException("Route not found.");
 
-        var hasConfirmedBookings = route.TrainTrips.Any(t => t.Bookings.Any(b => b.Status == BookingStatus.Confirmed));
+        var hasConfirmedBookings = await _db.Bookings
+            .AnyAsync(b => b.TrainTrip.RouteId == id && b.Status == BookingStatus.Confirmed, ct);
         if (hasConfirmedBookings)
         {
             throw new DomainException("Cannot modify route station sequence while active trips on this route have confirmed bookings.");
@@ -237,13 +236,62 @@ public class RailwayAdminService
     }
 
     // --- Trips ---
-    public async Task<List<TripSummaryDto>> GetAllTripsAsync(CancellationToken ct = default)
+    public async Task<PagedResultDto<TripSummaryDto>> GetTripsPagedAsync(
+        int page = 1,
+        int pageSize = 50,
+        string? search = null,
+        DateTime? travelDate = null,
+        CancellationToken ct = default)
+    {
+        var safePage = Math.Max(1, page);
+        var safeSize = Math.Clamp(pageSize, 10, 200);
+
+        var query = _db.TrainTrips.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(t =>
+                t.Train.TrainNumber.Contains(term) ||
+                t.Train.Name.Contains(term) ||
+                t.Route.Code.Contains(term) ||
+                t.Route.Name.Contains(term));
+        }
+
+        if (travelDate.HasValue)
+        {
+            var d0 = travelDate.Value.Date;
+            var d1 = d0.AddDays(1);
+            query = query.Where(t => t.DepartureDateTime >= d0 && t.DepartureDateTime < d1);
+        }
+
+        var totalCount = await query.CountAsync(ct);
+
+        var items = await query
+            .OrderBy(t => t.DepartureDateTime)
+            .Skip((safePage - 1) * safeSize)
+            .Take(safeSize)
+            .Select(t => new TripSummaryDto(
+                t.Id,
+                t.Train.TrainNumber,
+                t.Train.Name,
+                t.Route.Name,
+                t.Route.Code,
+                t.DepartureDateTime,
+                t.BaseSpeedKmh,
+                t.Status.ToString(),
+                t.Bookings.Count(b => b.Status == BookingStatus.Confirmed)))
+            .ToListAsync(ct);
+
+        return new PagedResultDto<TripSummaryDto>(items, safePage, safeSize, totalCount);
+    }
+
+    public async Task<List<TripSummaryDto>> GetAllTripsAsync(int take = 200, CancellationToken ct = default)
     {
         return await _db.TrainTrips
-            .Include(t => t.Train)
-            .Include(t => t.Route)
-            .Include(t => t.Bookings)
+            .AsNoTracking()
             .OrderByDescending(t => t.DepartureDateTime)
+            .Take(take)
             .Select(t => new TripSummaryDto(
                 t.Id,
                 t.Train.TrainNumber,

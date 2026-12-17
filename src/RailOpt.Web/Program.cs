@@ -16,10 +16,11 @@ builder.Services.Configure<RailOptSettings>(builder.Configuration.GetSection(Rai
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection(SmtpSettings.SectionName));
 
 builder.Services.AddDbContext<RailOptDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString, sql => sql.CommandTimeout(120)));
 
 builder.Services.AddScoped<IRailOptDbContext>(sp => sp.GetRequiredService<RailOptDbContext>());
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<ITripBulkImportService, TripCsvBulkImportService>();
 builder.Services.AddScoped<RailOpt.Application.Services.RailwayAdminService>();
 builder.Services.AddScoped<RailOpt.Application.Services.TripSearchService>();
 builder.Services.AddScoped<RailOpt.Application.Services.BookingService>();
@@ -77,6 +78,24 @@ app.MapControllerRoute(
 if (app.Environment.IsDevelopment())
 {
     await DbSeeder.SeedAsync(app.Services, app.Environment.IsDevelopment());
+}
+
+var importFlagIdx = Array.FindIndex(args, a => string.Equals(a, "--import-csv", StringComparison.OrdinalIgnoreCase));
+if (importFlagIdx >= 0)
+{
+    if (importFlagIdx + 1 >= args.Length || string.IsNullOrWhiteSpace(args[importFlagIdx + 1]))
+    {
+        Console.Error.WriteLine("Usage: --import-csv <path-to-csv>");
+        return;
+    }
+
+    var csvPath = Path.GetFullPath(args[importFlagIdx + 1]);
+    using var scope = app.Services.CreateScope();
+    var importer = scope.ServiceProvider.GetRequiredService<ITripBulkImportService>();
+    Console.WriteLine($"Importing trips from {csvPath}...");
+    var importResult = await importer.ImportTripsFromFileAsync(csvPath);
+    Console.WriteLine($"Imported {importResult.TripsImported:N0} trips and {importResult.SchedulesImported:N0} schedules in {importResult.ElapsedSeconds:N2}s (skipped: {importResult.SkippedRows}).");
+    return;
 }
 
 app.Run();

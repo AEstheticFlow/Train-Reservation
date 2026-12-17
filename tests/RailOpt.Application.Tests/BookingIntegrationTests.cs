@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using RailOpt.Application.DTOs;
@@ -10,6 +11,7 @@ using RailOpt.Domain.Enums;
 using RailOpt.Domain.Rules;
 using RailOpt.Infrastructure.Data;
 using RailOpt.Infrastructure.Identity;
+using RailOpt.Infrastructure.Services;
 
 namespace RailOpt.Application.Tests;
 
@@ -324,6 +326,36 @@ public class BookingIntegrationTests
         Assert.Equal(sHub.Id, transfers[0].TransferStationId);
         Assert.Equal(60, transfers[0].LayoverMinutes);
         Assert.Equal(110m, transfers[0].TotalPrice); // (100 + 120) * 0.50
+    }
+
+    [Fact]
+    public async Task TripCsvBulkImportService_ImportsTripsAndSchedules_AndSearchFindsThem()
+    {
+        var (_, stations, _, _) = await SetupScenarioAsync(seatCapacity: 8);
+        await using var db = CreateContext();
+        var importer = new TripCsvBulkImportService(db);
+
+        var targetDay = DateTime.Today.AddDays(10);
+        var csv = new StringBuilder();
+        csv.AppendLine("TrainNumber,RouteCode,DepartureDateTime,BaseSpeedKmh,Status");
+        csv.AppendLine($"T-900,TST-01,{targetDay.AddHours(8):yyyy-MM-dd HH:mm:ss},100.00,Scheduled");
+        csv.AppendLine($"T-900,TST-01,{targetDay.AddHours(14):yyyy-MM-dd HH:mm:ss},120.00,Delayed");
+        csv.AppendLine($"INVALID,TST-01,{targetDay.AddHours(16):yyyy-MM-dd HH:mm:ss},100.00,Scheduled"); // skipped
+
+        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv.ToString()));
+        var result = await importer.ImportTripsFromCsvAsync(stream, "unit-test.csv");
+
+        Assert.Equal(2, result.TripsImported);
+        Assert.Equal(8, result.SchedulesImported); // 2 trips * 4 stations
+        Assert.Equal(1, result.SkippedRows);
+
+        var search = new TripSearchService(db, DefaultSettings);
+        var found = await search.SearchTripsAsync(stations[0], stations[3], targetDay, 4);
+        Assert.Equal(2, found.Count);
+        Assert.All(found, r => Assert.Equal(8, r.AvailableSeats));
+
+        var deleted = await importer.ClearUnbookedTripsBatchedAsync(keepRecentCount: 1);
+        Assert.Equal(2, deleted);
     }
 
     private sealed class RecordingNotificationService : INotificationService

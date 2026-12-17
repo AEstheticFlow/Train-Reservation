@@ -19,3 +19,8 @@
 - **Partial Ticket Cancellation**: Added `BookingService.CancelTicketAsync` allowing per-seat cancellation and partial refunds while preserving booking invariants.
 - **Multi-Route 1-Transfer Planning**: Added `TripSearchService.SearchTransferJourneysAsync`, `BookingService.ConfirmTransferBookingAsync`, and bidirectional `ALX-CAI` / `ASY-CAI` seeded routes & trips.
 - **UI/UX Overhaul**: Redesigned Customer and Admin interfaces with a unified RailOpt theme, 2×2 physical carriage seat grids, timeline itinerary cards, Knapsack DP backtracking path highlighting, and an interactive Merge/QuickSort step visualizer.
+
+## [100k Python CSV & Bulk Ingestion] - 2026-12-17
+- Added `scripts/generate_100k_trips.py` and `scripts/generate-and-import-100k.bat` to generate 100,000 random trips in <1s into `data/railopt_100k_trips.csv`.
+- Implemented `ITripBulkImportService` / `TripCsvBulkImportService` using 10,000-row chunked `SqlBulkCopy` (table lock, 300s timeout, automatic `TripSchedules` generation, and batched cleanup).
+- Added composite SQL Server index `IX_TripSchedules_StationId_DepartureDateTime`, optimized `TripSearchService` seat counting, and added 50/page pagination + CSV import controls in `Admin/Trips`.

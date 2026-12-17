@@ -750,7 +750,7 @@ namespace RailOpt.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StationId");
+                    b.HasIndex("StationId", "DepartureDateTime");
 
                     b.HasIndex("TrainTripId", "Sequence")
                         .IsUnique();

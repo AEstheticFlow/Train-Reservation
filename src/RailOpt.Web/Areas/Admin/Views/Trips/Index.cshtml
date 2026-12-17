@@ -1,32 +1,134 @@
-@model List<TripSummaryDto>
+@model PagedResultDto<TripSummaryDto>
 @{
     ViewData["Title"] = "Train Trips";
+    var search = ViewBag.Search as string;
+    var dateVal = ViewBag.Date as string;
+    var defaultCsvExists = (bool)(ViewBag.DefaultCsvExists ?? false);
+    var defaultCsvSizeMb = (double)(ViewBag.DefaultCsvSizeMb ?? 0.0);
 }
 
 <partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Train Trips</h2>
-    <a asp-action="Create" class="btn btn-primary">Schedule New Trip</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="fw-bold mb-0">
+            Train Trips
+            <span class="badge bg-primary fs-6 ms-2 ro-tabular">@Model.TotalCount.ToString("N0")</span>
+        </h2>
+        <p class="text-muted small mb-0">Paginated schedule registry (50/page) with high-speed SqlBulkCopy CSV ingestion.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary fw-semibold">+ Schedule New Trip</a>
 </div>
 
-<table class="table table-striped">
-    <thead><tr><th>Train</th><th>Route</th><th>Departure</th><th>Speed</th><th>Status</th><th>Confirmed Bookings</th><th>Actions</th></tr></thead>
-    <tbody>
-    @foreach (var t in Model)
-    {
-        <tr>
-            <td><strong>@t.TrainNumber</strong> (@t.TrainName)</td>
-            <td>@t.RouteCode - @t.RouteName</td>
-            <td>@t.DepartureDateTime.ToString("yyyy-MM-dd HH:mm")</td>
-            <td>@t.BaseSpeedKmh km/h</td>
-            <td><span class="badge bg-info text-dark">@t.Status</span></td>
-            <td>@t.ConfirmedBookingCount</td>
-            <td>
-                <a asp-action="Details" asp-route-id="@t.Id" class="btn btn-sm btn-outline-info">Schedule</a>
-                <a asp-action="Edit" asp-route-id="@t.Id" class="btn btn-sm btn-outline-primary">Edit</a>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div class="ro-card p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="fw-bold">100k Python CSV Bulk Importer (<code>SqlBulkCopy</code>)</div>
+            <div class="small text-muted">
+                Streams 10,000-trip chunks directly into SQL Server <code>TrainTrips</code> &amp; <code>TripSchedules</code> without EF change-tracking overhead.
+                @if (defaultCsvExists)
+                {
+                    <span class="badge bg-success ms-1">Ready: data/railopt_100k_trips.csv (@defaultCsvSizeMb MB)</span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark ms-1">Run scripts/generate_100k_trips.py first</span>
+                }
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (defaultCsvExists)
+            {
+                <form asp-action="ImportDefaultCsv" method="post"
+                      onsubmit="return confirm('Bulk import trips from data/railopt_100k_trips.csv into SQL Server?');">
+                    <button type="submit" class="btn btn-success btn-sm fw-semibold">Import 100k CSV</button>
+                </form>
+            }
+            <form asp-action="UploadCsv" method="post" enctype="multipart/form-data" class="d-flex gap-1 align-items-center">
+                <input type="file" name="csvFile" accept=".csv" class="form-control form-control-sm" style="max-width:210px;" required />
+                <button type="submit" class="btn btn-outline-primary btn-sm">Upload CSV</button>
+            </form>
+            @if (Model.TotalCount > 20)
+            {
+                <form asp-action="ClearBulkTrips" method="post"
+                      onsubmit="return confirm('Delete unbooked bulk trips in 10k batches (preserves booked trips and baseline seed trips)?');">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Clear Unbooked Bulk</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-4">
+        <label class="form-label small fw-semibold">Search Train or Route</label>
+        <input type="text" name="search" value="@search" class="form-control form-control-sm" placeholder="RO-101, CAI-ALX..." />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small fw-semibold">Departure Date</label>
+        <input type="date" name="date" value="@dateVal" class="form-control form-control-sm" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Reset</a>
+    </div>
+</form>
+
+<div class="ro-card table-responsive mb-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Train</th>
+                <th>Route</th>
+                <th>Departure</th>
+                <th>Speed</th>
+                <th>Status</th>
+                <th>Confirmed Bookings</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var t in Model.Items)
+        {
+            <tr>
+                <td><strong>@t.TrainNumber</strong> <span class="small text-muted">(@t.TrainName)</span></td>
+                <td>@t.RouteCode &ndash; @t.RouteName</td>
+                <td class="ro-tabular">@t.DepartureDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="ro-tabular">@t.BaseSpeedKmh km/h</td>
+                <td><span class="badge bg-info text-dark">@t.Status</span></td>
+                <td class="ro-tabular">@t.ConfirmedBookingCount</td>
+                <td class="text-end">
+                    <a asp-action="Details" asp-route-id="@t.Id" class="btn btn-sm btn-outline-info">Schedule</a>
+                    <a asp-action="Edit" asp-route-id="@t.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Trips Pagination" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="small text-muted ro-tabular">
+            Showing page <strong>@Model.Page</strong> of <strong>@Model.TotalPages.ToString("N0")</strong> (@Model.TotalCount.ToString("N0") total trips)
+        </div>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-page="1" asp-route-search="@search" asp-route-date="@dateVal">First</a>
+            </li>
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page - 1)" asp-route-search="@search" asp-route-date="@dateVal">Prev</a>
+            </li>
+            <li class="page-item active">
+                <span class="page-link ro-tabular">@Model.Page / @Model.TotalPages</span>
+            </li>
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page + 1)" asp-route-search="@search" asp-route-date="@dateVal">Next</a>
+            </li>
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-page="@Model.TotalPages" asp-route-search="@search" asp-route-date="@dateVal">Last</a>
+            </li>
+        </ul>
+    </nav>
+}

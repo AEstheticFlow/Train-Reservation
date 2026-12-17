@@ -9,6 +9,7 @@
 - **Phase 7 & 8 — Booking, Tickets, QR, Payments, Notifications & Cancellation**: `BookingService` with SQL Server `sp_getapplock` concurrency protection, first-K allocation & physical 2×2 carriage seat map, one ticket per seat with cryptographic `ValidationToken` & pure-C# ISO-18004 SVG QR code (`QrCodeSvgGenerator`), payment checkout & refund ledger, Email/SMS notification logging, partial ticket cancellation, seat count increase/decrease, atomic cancellation, transfer checkout with rollback, and SQL Server integration/concurrency tests.
 - **Phase 9 & 10 — Analysis Dashboard & Visualization**: Modern Admin Operations dashboard, interactive Chart.js distribution/type benchmarks, client-side Merge/QuickSort step visualizer, Quickselect, 0/1 Knapsack DP table with highlighted optimal backtracking path, Cytoscape.js network graph synced with the train movement simulator, and 2×2 carriage seat occupancy view.
 - **Phase 11 & 12 — UI Overhaul & Documentation**: Cohesive RailOpt modern design system across Customer and Admin portals, updated `docs/` suite.
+- **High-Scale Data Pipeline (100k Trips)**: Added zero-dependency Python CSV generator (`scripts/generate_100k_trips.py`), chunked `SqlBulkCopy` importer (`TripCsvBulkImportService`, CLI `--import-csv`, and Admin `Trips` upload/import UI), composite `TripSchedules(StationId, DepartureDateTime)` index, optimized `TripSearchService` (eliminated seat fan-out), and paginated Admin Trips (`50/page`).
 
 ## In Progress
 - None.
